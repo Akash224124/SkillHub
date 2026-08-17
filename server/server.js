@@ -3,7 +3,10 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
-
+const adminRoutes = require("./routes/adminRoutes");
+const http = require("http");
+const setupSocket = require("./socket/socket");
+const notificationRoutes = require("./routes/notificationRoutes");
 dotenv.config();
 
 console.log(process.env.MONGO_URI);
@@ -17,7 +20,8 @@ app.use(express.json());
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
-
+app.use("/api/admin", adminRoutes);
+app.use("/api/notifications", notificationRoutes);
 // Test route
 app.get("/", (req, res) => {
   res.send("SkillHub Server is Running");
@@ -25,6 +29,10 @@ app.get("/", (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+const server = http.createServer(app);
+
+setupSocket(server);
+
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
