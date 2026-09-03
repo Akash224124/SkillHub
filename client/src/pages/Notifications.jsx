@@ -3,27 +3,36 @@ import axios from "axios";
 
 function Notifications() {
   const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchNotifications = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await axios.get(
+        "http://localhost:5000/api/notifications",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setNotifications(response.data);
+    } catch (error) {
+      console.error("Failed to load notifications:", error);
+
+      setError(
+        error.response?.data?.message ||
+          "Failed to load notifications"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const token = localStorage.getItem("token");
-
-        const response = await axios.get(
-          "http://localhost:5000/api/notifications",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        setNotifications(response.data);
-      } catch (error) {
-        console.error("Failed to load notifications:", error);
-      }
-    };
-
     fetchNotifications();
   }, []);
 
@@ -41,8 +50,8 @@ function Notifications() {
         }
       );
 
-      setNotifications((previousNotifications) =>
-        previousNotifications.map((notification) =>
+      setNotifications((previous) =>
+        previous.map((notification) =>
           notification._id === id ? response.data : notification
         )
       );
@@ -55,31 +64,112 @@ function Notifications() {
     (notification) => !notification.isRead
   ).length;
 
+  const formatDate = (date) => {
+    if (!date) return "";
+
+    return new Date(date).toLocaleString([], {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="page-container">
+        <div className="loading-box">
+          Loading notifications...
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div>
-      <h1>
-        Notifications{" "}
-        {unreadCount > 0 && <span>({unreadCount} unread)</span>}
-      </h1>
+    <div className="page-container">
+      <div className="page-heading notification-heading">
+        <div>
+          <p className="eyebrow">ACTIVITY CENTER</p>
+
+          <h1>Notifications</h1>
+
+          <p>
+            Stay updated with your SkillHub activity.
+          </p>
+        </div>
+
+        {unreadCount > 0 && (
+          <div className="unread-summary">
+            🔔 {unreadCount} unread
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="notification-error">
+          {error}
+        </div>
+      )}
 
       {notifications.length === 0 ? (
-        <p>No notifications yet.</p>
+        <div className="empty-card notification-empty">
+          <div className="empty-icon">🔔</div>
+
+          <h3>No notifications yet</h3>
+
+          <p>
+            When you receive messages, skill requests, or other
+            updates, they will appear here.
+          </p>
+        </div>
       ) : (
-        notifications.map((notification) => (
-          <div key={notification._id}>
-            <p>{notification.message}</p>
+        <div className="notification-list">
+          {notifications.map((notification) => (
+            <div
+              key={notification._id}
+              className={`notification-card ${
+                !notification.isRead ? "unread" : ""
+              }`}
+            >
+              <div className="notification-icon">
+                {notification.type === "chat"
+                  ? "💬"
+                  : notification.type === "request"
+                  ? "🤝"
+                  : "🔔"}
+              </div>
 
-            {!notification.isRead && (
-              <>
-                <strong>Unread</strong>
+              <div className="notification-content">
+                <div className="notification-top">
+                  <h3>{notification.message}</h3>
 
-                <button onClick={() => markAsRead(notification._id)}>
-                  Mark as Read
-                </button>
-              </>
-            )}
-          </div>
-        ))
+                  {!notification.isRead && (
+                    <span className="new-badge">
+                      New
+                    </span>
+                  )}
+                </div>
+
+                <p className="notification-date">
+                  {formatDate(notification.createdAt)}
+                </p>
+
+                {notification.isRead ? (
+                  <span className="read-label">
+                    ✓ Read
+                  </span>
+                ) : (
+                  <button
+                    className="read-button"
+                    onClick={() =>
+                      markAsRead(notification._id)
+                    }
+                  >
+                    Mark as Read
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
