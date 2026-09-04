@@ -1685,3 +1685,166 @@ a {
   justify-content: space-between;
   gap: 20px;
 }
+
+
+
+
+
+/* =========================
+   TEACHERS PAGE
+========================= */
+
+.teachers-page {
+  min-height: 100vh;
+  background: #f8fafc;
+  padding: 40px;
+}
+
+.teachers-header {
+  max-width: 1100px;
+  margin: 0 auto 35px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #4f46e5;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.teachers-header h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  color: #111827;
+}
+
+.teachers-header p {
+  color: #6b7280;
+  font-size: 16px;
+}
+
+.teachers-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.teacher-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 28px;
+  text-align: center;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+  transition: 0.2s ease;
+}
+
+.teacher-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+.teacher-avatar {
+  width: 75px;
+  height: 75px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.teacher-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.teacher-card h2 {
+  margin: 0 0 10px;
+  color: #111827;
+  font-size: 21px;
+}
+
+.teacher-bio {
+  min-height: 45px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.teacher-skill {
+  margin: 18px 0;
+  color: #374151;
+}
+
+.request-button {
+  width: 100%;
+  border: none;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #4f46e5;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.request-button:hover {
+  background: #4338ca;
+}
+
+.request-button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.teachers-empty {
+  max-width: 600px;
+  margin: 80px auto;
+  padding: 50px 30px;
+  background: white;
+  border-radius: 18px;
+  text-align: center;
+  border: 1px solid #e5e7eb;
+}
+
+.teachers-empty h2 {
+  color: #111827;
+}
+
+.teachers-empty p {
+  color: #6b7280;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  .teachers-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .teachers-page {
+    padding: 25px 15px;
+  }
+
+  .teachers-header h1 {
+    font-size: 28px;
+  }
+
+  .teachers-grid {
+    grid-template-columns: 1fr;
+  }
+}

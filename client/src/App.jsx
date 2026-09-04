@@ -14,7 +14,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Skills from "./pages/skills";
 import Requests from "./pages/Requests";
-
+import Teachers from "./pages/Teachers";
 function App() {
   return (
     <BrowserRouter>
@@ -38,6 +38,11 @@ function App() {
         <Route path="/admin/users" element={<ManageUsers />} />
         <Route path="/admin/requests" element={<ManageRequests />} />
         <Route path="/admin/statistics" element={<Statistics />} />
+
+
+        //Teacher
+        <Route path="/teachers" element={<Teachers />} />
+        
 
       </Routes>
     </BrowserRouter>

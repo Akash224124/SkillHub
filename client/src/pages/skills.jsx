@@ -1,3 +1,4 @@
+```jsx
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import axios from "axios";
@@ -43,7 +44,6 @@ function Skills() {
     },
   ];
 
-  // Search skills
   const filteredSkills = skills.filter((skill) =>
     `${skill.name} ${skill.category}`
       .toLowerCase()
@@ -70,7 +70,6 @@ function Skills() {
       setTeachers(response.data);
     } catch (error) {
       console.error("Find teachers error:", error);
-
       setTeachers([]);
     } finally {
       setLoadingTeachers(false);
@@ -105,7 +104,6 @@ function Skills() {
 
       console.log("Request sent:", response.data);
 
-      // Remember that request was sent
       setSentRequests((previous) => [
         ...previous,
         teacher._id,
@@ -163,10 +161,7 @@ function Skills() {
       <div className="skills-toolbar">
         <div>
           <h2>Popular Skills</h2>
-
-          <p>
-            Find something new to learn.
-          </p>
+          <p>Find something new to learn.</p>
         </div>
 
         <input
@@ -189,13 +184,9 @@ function Skills() {
               {skill.icon}
             </div>
 
-            <span>
-              {skill.category}
-            </span>
+            <span>{skill.category}</span>
 
-            <h3>
-              {skill.name}
-            </h3>
+            <h3>{skill.name}</h3>
 
             <button
               className="skill-card-button"
@@ -213,9 +204,7 @@ function Skills() {
           <div className="skills-no-results">
             <div>🔍</div>
 
-            <h3>
-              No skills found
-            </h3>
+            <h3>No skills found</h3>
 
             <p>
               Try searching for another skill.
@@ -253,9 +242,7 @@ function Skills() {
             <div className="teachers-empty">
               <div>⏳</div>
 
-              <h3>
-                Finding teachers...
-              </h3>
+              <h3>Finding teachers...</h3>
 
               <p>
                 Searching SkillHub users.
@@ -269,9 +256,7 @@ function Skills() {
               <div className="teachers-empty">
                 <div>👨‍🏫</div>
 
-                <h3>
-                  No teachers found
-                </h3>
+                <h3>No teachers found</h3>
 
                 <p>
                   No SkillHub users are currently
@@ -316,9 +301,7 @@ function Skills() {
                       </div>
 
                       {/* NAME */}
-                      <h3>
-                        {teacher.name}
-                      </h3>
+                      <h3>{teacher.name}</h3>
 
                       {/* EMAIL */}
                       <p className="teacher-email">
@@ -332,37 +315,39 @@ function Skills() {
                       </p>
 
                       {/* SKILLS */}
-                      {teacher.skillsToTeach?.length > 0 && (
+                      {teacher.skillsToTeach
+                        ?.length > 0 && (
                         <div className="teacher-skills">
                           {teacher.skillsToTeach.map(
-                            (skill) => (
-                              <span key={skill}>
-                                {skill}
+                            (teacherSkill) => (
+                              <span
+                                key={teacherSkill}
+                              >
+                                {teacherSkill}
                               </span>
                             )
                           )}
                         </div>
                       )}
 
-                      {/* REQUEST */}
+                      {/* REQUEST BUTTON */}
                       <button
-                        className="teacher-request-button"
+                        className="skill-card-button"
                         type="button"
+                        disabled={
+                          requestSent || sending
+                        }
                         onClick={() =>
                           sendSkillRequest(
                             teacher
                           )
-                        }
-                        disabled={
-                          sending ||
-                          requestSent
                         }
                       >
                         {sending
                           ? "Sending..."
                           : requestSent
                           ? "Request Sent ✓"
-                          : "Send Skill Request"}
+                          : "Send Skill Request →"}
                       </button>
 
                     </div>
@@ -371,10 +356,13 @@ function Skills() {
 
               </div>
             )}
+
         </section>
       )}
+
     </div>
   );
 }
 
 export default Skills;
+```
