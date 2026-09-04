@@ -15,9 +15,11 @@ import Dashboard from "./pages/Dashboard";
 import Skills from "./pages/skills";
 import Requests from "./pages/Requests";
 import Teachers from "./pages/Teachers";
+import Navbar from "./components/Navbar";
 function App() {
   return (
     <BrowserRouter>
+      <Navbar />
       <Routes>
 
         {/* User pages */}
