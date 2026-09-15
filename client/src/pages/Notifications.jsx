@@ -52,11 +52,16 @@ function Notifications() {
 
       setNotifications((previous) =>
         previous.map((notification) =>
-          notification._id === id ? response.data : notification
+          notification._id === id
+            ? response.data
+            : notification
         )
       );
     } catch (error) {
-      console.error("Failed to mark notification as read:", error);
+      console.error(
+        "Failed to mark notification as read:",
+        error
+      );
     }
   };
 
@@ -116,8 +121,8 @@ function Notifications() {
           <h3>No notifications yet</h3>
 
           <p>
-            When you receive messages, skill requests, or other
-            updates, they will appear here.
+            When you receive messages, skill requests, or
+            other updates, they will appear here.
           </p>
         </div>
       ) : (
@@ -128,6 +133,12 @@ function Notifications() {
               className={`notification-card ${
                 !notification.isRead ? "unread" : ""
               }`}
+              onClick={() => {
+                if (!notification.isRead) {
+                  markAsRead(notification._id);
+                }
+              }}
+              style={{ cursor: "pointer" }}
             >
               <div className="notification-icon">
                 {notification.type === "chat"
@@ -157,14 +168,9 @@ function Notifications() {
                     ✓ Read
                   </span>
                 ) : (
-                  <button
-                    className="read-button"
-                    onClick={() =>
-                      markAsRead(notification._id)
-                    }
-                  >
-                    Mark as Read
-                  </button>
+                  <span className="read-label">
+                    Click to mark as read
+                  </span>
                 )}
               </div>
             </div>

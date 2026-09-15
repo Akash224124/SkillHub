@@ -10,7 +10,7 @@ import Chat from "./pages/Chat";
 import Notifications from "./pages/Notifications";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
-
+import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Skills from "./pages/skills";
 import Requests from "./pages/Requests";
@@ -23,7 +23,7 @@ function App() {
       <Routes>
 
         {/* User pages */}
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Home />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/skills" element={<Skills />} />
         <Route path="/requests" element={<Requests />} />
@@ -42,7 +42,7 @@ function App() {
         <Route path="/admin/statistics" element={<Statistics />} />
 
 
-        //Teacher
+        {/* Teacher */}
         <Route path="/teachers" element={<Teachers />} />
         
 

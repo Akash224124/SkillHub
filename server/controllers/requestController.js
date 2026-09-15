@@ -1,4 +1,5 @@
 const SkillRequest = require("../models/SkillRequest");
+const Notification = require("../models/Notification");
 
 // Send a skill request
 const sendRequest = async (req, res) => {
@@ -119,6 +120,14 @@ const updateRequestStatus = async (req, res) => {
 
     request.status = status;
     await request.save();
+
+    // Create notification for the person who sent the request
+    await Notification.create({
+      user: request.sender,
+      message: `Your ${request.skill} skill request was ${status}.`,
+      type: "request",
+      isRead: false,
+    });
 
     const populatedRequest = await SkillRequest.findById(request._id)
       .populate("sender", "name email")
