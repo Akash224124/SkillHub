@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useState } from "react";
 
 import ManageRequests from "./pages/Admin/ManageRequests";
 import AdminLogin from "./pages/Admin/AdminLogin";
@@ -16,36 +17,148 @@ import Skills from "./pages/skills";
 import Requests from "./pages/Requests";
 import Teachers from "./pages/Teachers";
 import Navbar from "./components/Navbar";
+
+function AdminProtected({ children }) {
+  const adminToken = localStorage.getItem("adminToken");
+
+  if (!adminToken) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  return children;
+}
+
 function App() {
+  const [token] = useState(localStorage.getItem("token"));
+
   return (
     <BrowserRouter>
-      <Navbar />
+      {token && <Navbar />}
+
       <Routes>
+        {/* HOME */}
+        <Route
+          path="/"
+          element={
+            token ? <Home /> : <Navigate to="/login" replace />
+          }
+        />
 
-        {/* User pages */}
-        <Route path="/" element={<Home />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/skills" element={<Skills />} />
-        <Route path="/requests" element={<Requests />} />
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/notifications" element={<Notifications />} />
+        {/* USER LOGIN */}
+        <Route
+          path="/login"
+          element={
+            token ? <Navigate to="/" replace /> : <Login />
+          }
+        />
 
-        {/* Authentication */}
         <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
 
-        {/* Admin */}
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/users" element={<ManageUsers />} />
-        <Route path="/admin/requests" element={<ManageRequests />} />
-        <Route path="/admin/statistics" element={<Statistics />} />
+        {/* USER PAGES */}
 
+        <Route
+          path="/dashboard"
+          element={
+            token ? <Dashboard /> : <Navigate to="/login" replace />
+          }
+        />
 
-        {/* Teacher */}
-        <Route path="/teachers" element={<Teachers />} />
-        
+        <Route
+          path="/skills"
+          element={
+            token ? <Skills /> : <Navigate to="/login" replace />
+          }
+        />
 
+        <Route
+          path="/requests"
+          element={
+            token ? <Requests /> : <Navigate to="/login" replace />
+          }
+        />
+
+        <Route
+          path="/teachers"
+          element={
+            token ? <Teachers /> : <Navigate to="/login" replace />
+          }
+        />
+
+        <Route
+          path="/chat"
+          element={
+            token ? <Chat /> : <Navigate to="/login" replace />
+          }
+        />
+
+        <Route
+          path="/notifications"
+          element={
+            token ? (
+              <Notifications />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
+        {/* ADMIN LOGIN */}
+
+        <Route
+          path="/admin/login"
+          element={
+            localStorage.getItem("adminToken") ? (
+              <Navigate to="/admin/dashboard" replace />
+            ) : (
+              <AdminLogin />
+            )
+          }
+        />
+
+        {/* PROTECTED ADMIN PAGES */}
+
+        <Route
+          path="/admin/dashboard"
+          element={
+            <AdminProtected>
+              <AdminDashboard />
+            </AdminProtected>
+          }
+        />
+
+        <Route
+          path="/admin/users"
+          element={
+            <AdminProtected>
+              <ManageUsers />
+            </AdminProtected>
+          }
+        />
+
+        <Route
+          path="/admin/requests"
+          element={
+            <AdminProtected>
+              <ManageRequests />
+            </AdminProtected>
+          }
+        />
+
+        <Route
+          path="/admin/statistics"
+          element={
+            <AdminProtected>
+              <Statistics />
+            </AdminProtected>
+          }
+        />
+
+        {/* UNKNOWN URL */}
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
       </Routes>
     </BrowserRouter>
   );

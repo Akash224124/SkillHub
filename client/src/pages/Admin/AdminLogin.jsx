@@ -2,7 +2,8 @@ import { useState } from "react";
 import axios from "axios";
 
 function AdminLogin() {
-  const [username, setUsername] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
 
@@ -13,7 +14,8 @@ function AdminLogin() {
       const response = await axios.post(
         "http://localhost:5000/api/admin/login",
         {
-          username,
+          name,
+          email,
           password,
         }
       );
@@ -21,38 +23,46 @@ function AdminLogin() {
       localStorage.setItem("adminToken", response.data.token);
 
       setMessage("Admin login successful!");
-      localStorage.setItem("adminToken", response.data.token);
+
       window.location.href = "/admin/dashboard";
-      console.log("JWT Token:", response.data.token);
     } catch (error) {
       setMessage(
-        error.response?.data?.message || "Login failed"
+        error.response?.data?.message ||
+          "Admin login failed"
       );
     }
   };
 
   return (
-    <div>
-      <h1>SkillHub Admin Login</h1>
+    <div className="admin-login-page">
+      <div className="admin-login-card">
+        <h1>SkillHub Admin Login</h1>
 
-      <form onSubmit={handleLogin}>
-        <div>
-          <label>Username</label>
-          <br />
+        <p>Sign in to access the admin dashboard.</p>
+
+        <form onSubmit={handleLogin}>
+          <label>Admin Name</label>
+
           <input
             type="text"
-            placeholder="Enter admin username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Enter admin name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             required
           />
-        </div>
 
-        <br />
+          <label>Email</label>
 
-        <div>
+          <input
+            type="email"
+            placeholder="Enter admin email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
           <label>Password</label>
-          <br />
+
           <input
             type="password"
             placeholder="Enter admin password"
@@ -60,14 +70,18 @@ function AdminLogin() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-        </div>
 
-        <br />
+          <button type="submit">
+            Login as Admin
+          </button>
+        </form>
 
-        <button type="submit">Login</button>
-      </form>
-
-      <p>{message}</p>
+        {message && (
+          <p className="admin-message">
+            {message}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,14 +1,12 @@
 import { useState } from "react";
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,20 +16,21 @@ function Login() {
     try {
       const response = await axios.post(
         "http://localhost:5000/api/auth/login",
-        { email, password }
+        {
+          email,
+          password,
+        },
       );
 
       localStorage.setItem("token", response.data.token);
-      localStorage.setItem(
-        "user",
-        JSON.stringify(response.data.user)
-      );
 
-      navigate("/dashboard");
+      localStorage.setItem("user", JSON.stringify(response.data.user));
+
+      window.location.href = "/";
     } catch (error) {
       setError(
         error.response?.data?.message ||
-          "Login failed. Please check your details."
+          "Login failed. Please check your details.",
       );
     } finally {
       setLoading(false);
@@ -47,15 +46,9 @@ function Login() {
 
         <h1>Welcome back 👋</h1>
 
-        <p className="auth-subtitle">
-          Sign in to continue your skill journey.
-        </p>
+        <p className="auth-subtitle">Sign in to continue your skill journey.</p>
 
-        {error && (
-          <div className="auth-error">
-            {error}
-          </div>
-        )}
+        {error && <div className="auth-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <label>Email Address</label>
@@ -78,18 +71,16 @@ function Login() {
             required
           />
 
-          <button
-            className="auth-button"
-            type="submit"
-            disabled={loading}
-          >
+          <button className="auth-button" type="submit" disabled={loading}>
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
         <p className="auth-footer">
-          Don't have an account?{" "}
-          <Link to="/register">Create an account</Link>
+          Don't have an account? <Link to="/register">Create an account</Link>
+        </p>
+        <p className="auth-footer">
+          Are you an admin? <Link to="/admin/login">Admin Login</Link>
         </p>
       </div>
     </div>

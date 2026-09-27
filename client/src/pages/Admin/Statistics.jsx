@@ -24,17 +24,41 @@ function Statistics() {
   }, []);
 
   return (
-    <div>
-      <h1>SkillHub Statistics</h1>
+    <div className="admin-page">
+      <div className="admin-container">
 
-      <div>
-        <h2>Total Users</h2>
-        <p>{stats.totalUsers}</p>
-      </div>
+        <div className="admin-title">
+          <h1>SkillHub Statistics</h1>
+          <p>Overview of activity on the SkillHub platform.</p>
+        </div>
 
-      <div>
-        <h2>Total Requests</h2>
-        <p>{stats.totalRequests}</p>
+        <div className="admin-card-grid">
+
+          <div className="admin-card">
+            <h3>👥 Total Users</h3>
+            <p className="admin-card-number">
+              {stats.totalUsers}
+            </p>
+          </div>
+
+          <div className="admin-card">
+            <h3>📩 Total Requests</h3>
+            <p className="admin-card-number">
+              {stats.totalRequests}
+            </p>
+          </div>
+
+        </div>
+
+        <button
+          className="admin-button"
+          onClick={() => {
+            window.location.href = "/admin/dashboard";
+          }}
+        >
+          ← Back to Dashboard
+        </button>
+
       </div>
     </div>
   );

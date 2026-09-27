@@ -8,7 +8,7 @@ function Navbar() {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    window.location.href = "/login";
   };
 
   return (
@@ -20,7 +20,7 @@ function Navbar() {
       <div className="nav-links">
         <Link to="/">Home</Link>
 
-        {token && (
+        {token ? (
           <>
             <Link to="/dashboard">Dashboard</Link>
             <Link to="/skills">Skills</Link>
@@ -28,9 +28,7 @@ function Navbar() {
             <Link to="/chat">Chat</Link>
             <Link to="/notifications">Notifications</Link>
           </>
-        )}
-
-        {!token && (
+        ) : (
           <>
             <Link to="/login">Login</Link>
             <Link to="/register">Register</Link>
@@ -39,12 +37,15 @@ function Navbar() {
       </div>
 
       <div className="nav-user">
-        {token ? (
+        {token && (
           <>
             <span>👤 {user.name || "User"}</span>
-            <button onClick={logout}>Logout</button>
+
+            <button type="button" onClick={logout}>
+              Logout
+            </button>
           </>
-        ) : null}
+        )}
       </div>
     </nav>
   );

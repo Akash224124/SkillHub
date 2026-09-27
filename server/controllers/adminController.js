@@ -5,14 +5,17 @@ const jwt = require("jsonwebtoken");
 // Admin Login
 const adminLogin = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { name, email, password } = req.body;
 
-    // Check username
-    const admin = await Admin.findOne({ username });
+    // Check name and email
+    const admin = await Admin.findOne({
+      name,
+      email,
+    });
 
     if (!admin) {
       return res.status(401).json({
-        message: "Invalid username or password",
+        message: "Invalid admin name or email",
       });
     }
 
@@ -21,15 +24,16 @@ const adminLogin = async (req, res) => {
 
     if (!isMatch) {
       return res.status(401).json({
-        message: "Invalid username or password",
+        message: "Invalid admin password",
       });
     }
 
-    // Create JWT
+    // Create admin JWT
     const token = jwt.sign(
       {
         id: admin._id,
-        username: admin.username,
+        name: admin.name,
+        email: admin.email,
         role: "admin",
       },
       process.env.JWT_SECRET,
@@ -43,7 +47,8 @@ const adminLogin = async (req, res) => {
       token,
       admin: {
         id: admin._id,
-        username: admin.username,
+        name: admin.name,
+        email: admin.email,
       },
     });
   } catch (error) {

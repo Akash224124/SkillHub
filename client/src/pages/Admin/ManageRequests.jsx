@@ -1,11 +1,138 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
+
 function ManageRequests() {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchRequests = async () => {
+    try {
+      const response = await axios.get(
+        "http://localhost:5000/api/admin/requests"
+      );
+
+      setRequests(response.data);
+    } catch (error) {
+      console.error("Failed to load requests:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRequests();
+  }, []);
+
+  const updateStatus = async (id, status) => {
+    try {
+      const response = await axios.put(
+        `http://localhost:5000/api/admin/requests/${id}/status`,
+        { status }
+      );
+
+      setRequests((previousRequests) =>
+        previousRequests.map((request) =>
+          request._id === id ? response.data : request
+        )
+      );
+    } catch (error) {
+      console.error("Failed to update request:", error);
+      alert("Failed to update request");
+    }
+  };
+
   return (
-    <div>
-      <h1>Manage Requests</h1>
+    <div className="admin-page">
+      <div className="admin-container">
 
-      <p>All SkillHub exchange requests will appear here.</p>
+        <div className="admin-title">
+          <h1>Manage Requests</h1>
+          <p>View and manage SkillHub skill exchange requests.</p>
+        </div>
 
-      <button>View Requests</button>
+        {loading ? (
+          <div className="admin-card">
+            <p>Loading requests...</p>
+          </div>
+        ) : requests.length === 0 ? (
+          <div className="admin-card">
+            <h3>📩 No Requests Found</h3>
+            <p>There are currently no skill exchange requests.</p>
+          </div>
+        ) : (
+          <div className="admin-requests-list">
+            {requests.map((request) => (
+              <div
+                className="admin-request-card"
+                key={request._id}
+              >
+                <div className="admin-request-info">
+                  <h3>{request.skill}</h3>
+
+                  <p>
+                    <strong>From:</strong>{" "}
+                    {request.sender?.name || "Unknown"}
+                  </p>
+
+                  <p>
+                    <strong>To:</strong>{" "}
+                    {request.receiver?.name || "Unknown"}
+                  </p>
+
+                  <p>
+                    <strong>Message:</strong>{" "}
+                    {request.message || "No message"}
+                  </p>
+
+                  <p>
+                    <strong>Status:</strong>{" "}
+                    {request.status}
+                  </p>
+                </div>
+
+                <div className="admin-request-actions">
+                  <button
+                    className="admin-button"
+                    onClick={() =>
+                      updateStatus(request._id, "accepted")
+                    }
+                  >
+                    Accept
+                  </button>
+
+                  <button
+                    className="admin-delete-button"
+                    onClick={() =>
+                      updateStatus(request._id, "rejected")
+                    }
+                  >
+                    Reject
+                  </button>
+
+                  <button
+                    className="admin-button"
+                    onClick={() =>
+                      updateStatus(request._id, "completed")
+                    }
+                  >
+                    Complete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <button
+          className="admin-button admin-back-button"
+          onClick={() => {
+            window.location.href = "/admin/dashboard";
+          }}
+        >
+          ← Back to Dashboard
+        </button>
+
+      </div>
     </div>
   );
 }

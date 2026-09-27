@@ -42,23 +42,57 @@ function ManageUsers() {
   };
 
   return (
-    <div>
-      <h1>Manage Users</h1>
+    <div className="admin-page">
+      <div className="admin-container">
 
-      {users.length === 0 ? (
-        <p>No users found.</p>
-      ) : (
-        users.map((user) => (
-          <div key={user._id}>
-            <h3>{user.name}</h3>
-            <p>{user.email}</p>
+        <div className="admin-title">
+          <h1>Manage Users</h1>
+          <p>View and manage SkillHub users.</p>
+        </div>
 
-            <button onClick={() => handleDelete(user._id)}>
-              Delete
-            </button>
+        {users.length === 0 ? (
+          <div className="admin-card">
+            <h3>No Users Found</h3>
+            <p>There are currently no registered users.</p>
           </div>
-        ))
-      )}
+        ) : (
+          <div className="admin-users-grid">
+            {users.map((user) => (
+              <div className="admin-user-card" key={user._id}>
+                <div className="admin-user-avatar">
+                  {user.name
+                    ? user.name.charAt(0).toUpperCase()
+                    : "U"}
+                </div>
+
+                <div className="admin-user-info">
+                  <h3>{user.name || "Unknown User"}</h3>
+                  <p>{user.email}</p>
+
+                  {user.bio && <span>{user.bio}</span>}
+                </div>
+
+                <button
+                  className="admin-delete-button"
+                  onClick={() => handleDelete(user._id)}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <button
+          className="admin-button admin-back-button"
+          onClick={() => {
+            window.location.href = "/admin/dashboard";
+          }}
+        >
+          ← Back to Dashboard
+        </button>
+
+      </div>
     </div>
   );
 }

@@ -96,6 +96,46 @@ const getSentRequests = async (req, res) => {
   }
 };
 
+// Get accepted connections for logged-in user
+const getAcceptedConnections = async (req, res) => {
+  try {
+    const requests = await SkillRequest.find({
+      $or: [
+        {
+          sender: req.user._id,
+          status: "accepted",
+        },
+        {
+          receiver: req.user._id,
+          status: "accepted",
+        },
+      ],
+    })
+      .populate("sender", "name email profileImage")
+      .populate("receiver", "name email profileImage")
+      .sort({ updatedAt: -1 });
+
+    const connections = requests.map((request) => {
+      const isSender =
+        request.sender._id.toString() === req.user._id.toString();
+
+      return {
+        requestId: request._id,
+        skill: request.skill,
+        user: isSender ? request.receiver : request.sender,
+      };
+    });
+
+    res.status(200).json(connections);
+  } catch (error) {
+    console.error("Get accepted connections error:", error);
+
+    res.status(500).json({
+      message: "Failed to get accepted connections",
+    });
+  }
+};
+
 // Accept or reject a request
 const updateRequestStatus = async (req, res) => {
   try {
@@ -150,5 +190,6 @@ module.exports = {
   sendRequest,
   getReceivedRequests,
   getSentRequests,
+  getAcceptedConnections,
   updateRequestStatus,
 };

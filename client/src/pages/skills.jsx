@@ -1,10 +1,20 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
 import { Link } from "react-router-dom";
-import { useState } from "react";
 
 function Skills() {
   const [search, setSearch] = useState("");
 
-  const skills = [
+  const [teachSkill, setTeachSkill] = useState("");
+  const [learnSkill, setLearnSkill] = useState("");
+
+  const [skillsToTeach, setSkillsToTeach] = useState([]);
+  const [skillsToLearn, setSkillsToLearn] = useState([]);
+
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const popularSkills = [
     {
       name: "JavaScript",
       category: "Programming",
@@ -37,8 +47,91 @@ function Skills() {
     },
   ];
 
-  // Search skills
-  const filteredSkills = skills.filter((skill) =>
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+  // Load saved skills
+  useEffect(() => {
+    setSkillsToTeach(user.skillsToTeach || []);
+    setSkillsToLearn(user.skillsToLearn || []);
+  }, []);
+
+  const addTeachSkill = () => {
+    const skill = teachSkill.trim();
+
+    if (!skill) return;
+
+    if (!skillsToTeach.includes(skill)) {
+      setSkillsToTeach([...skillsToTeach, skill]);
+    }
+
+    setTeachSkill("");
+    setMessage("");
+  };
+
+  const addLearnSkill = () => {
+    const skill = learnSkill.trim();
+
+    if (!skill) return;
+
+    if (!skillsToLearn.includes(skill)) {
+      setSkillsToLearn([...skillsToLearn, skill]);
+    }
+
+    setLearnSkill("");
+    setMessage("");
+  };
+
+  const removeTeachSkill = (skill) => {
+    setSkillsToTeach(
+      skillsToTeach.filter((item) => item !== skill)
+    );
+  };
+
+  const removeLearnSkill = (skill) => {
+    setSkillsToLearn(
+      skillsToLearn.filter((item) => item !== skill)
+    );
+  };
+
+  const saveSkills = async () => {
+    try {
+      setSaving(true);
+      setMessage("");
+
+      const token = localStorage.getItem("token");
+
+      const response = await axios.put(
+        "http://localhost:5000/api/users/skills",
+        {
+          skillsToTeach,
+          skillsToLearn,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(response.data.user)
+      );
+
+      setMessage("Skills saved successfully! ✅");
+    } catch (error) {
+      console.error("Save skills error:", error);
+
+      setMessage(
+        error.response?.data?.message ||
+          "Failed to save skills."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredSkills = popularSkills.filter((skill) =>
     `${skill.name} ${skill.category}`
       .toLowerCase()
       .includes(search.toLowerCase())
@@ -54,11 +147,11 @@ function Skills() {
             SKILL EXCHANGE
           </p>
 
-          <h1>Explore Skills</h1>
+          <h1>My Skills</h1>
 
           <p>
-            Discover skills you want to learn and connect
-            with people who can teach them.
+            Add the skills you can teach and the skills
+            you want to learn.
           </p>
         </div>
 
@@ -68,6 +161,146 @@ function Skills() {
         >
           View My Requests →
         </Link>
+      </div>
+
+      {/* MY SKILLS */}
+      <div className="skills-manage-section">
+
+        {/* TEACH */}
+        <div className="skills-manage-card">
+          <h2>🎓 Skills I Can Teach</h2>
+
+          <p>
+            Add skills that you are confident teaching.
+          </p>
+
+          <div className="skill-add-row">
+            <input
+              type="text"
+              placeholder="Example: JavaScript"
+              value={teachSkill}
+              onChange={(e) =>
+                setTeachSkill(e.target.value)
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addTeachSkill();
+                }
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={addTeachSkill}
+            >
+              + Add
+            </button>
+          </div>
+
+          <div className="my-skills-list">
+            {skillsToTeach.length === 0 ? (
+              <span className="skills-empty-text">
+                No teaching skills added yet.
+              </span>
+            ) : (
+              skillsToTeach.map((skill) => (
+                <div
+                  className="my-skill-tag"
+                  key={skill}
+                >
+                  <span>{skill}</span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      removeTeachSkill(skill)
+                    }
+                  >
+                    ×
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* LEARN */}
+        <div className="skills-manage-card">
+          <h2>📚 Skills I Want to Learn</h2>
+
+          <p>
+            Add skills that you want to learn.
+          </p>
+
+          <div className="skill-add-row">
+            <input
+              type="text"
+              placeholder="Example: Python"
+              value={learnSkill}
+              onChange={(e) =>
+                setLearnSkill(e.target.value)
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addLearnSkill();
+                }
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={addLearnSkill}
+            >
+              + Add
+            </button>
+          </div>
+
+          <div className="my-skills-list">
+            {skillsToLearn.length === 0 ? (
+              <span className="skills-empty-text">
+                No learning skills added yet.
+              </span>
+            ) : (
+              skillsToLearn.map((skill) => (
+                <div
+                  className="my-skill-tag"
+                  key={skill}
+                >
+                  <span>{skill}</span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      removeLearnSkill(skill)
+                    }
+                  >
+                    ×
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* SAVE */}
+      <div className="skills-save-section">
+        <button
+          type="button"
+          className="skills-save-button"
+          onClick={saveSkills}
+          disabled={saving}
+        >
+          {saving ? "Saving..." : "💾 Save My Skills"}
+        </button>
+
+        {message && (
+          <p className="skills-save-message">
+            {message}
+          </p>
+        )}
       </div>
 
       {/* SEARCH */}
@@ -89,7 +322,7 @@ function Skills() {
         />
       </div>
 
-      {/* SKILLS */}
+      {/* POPULAR SKILLS */}
       <div className="skills-grid">
 
         {filteredSkills.map((skill) => (
@@ -97,23 +330,18 @@ function Skills() {
             className="skill-card"
             key={skill.name}
           >
-
-            {/* ICON */}
             <div className="skill-card-icon">
               {skill.icon}
             </div>
 
-            {/* CATEGORY */}
             <span>
               {skill.category}
             </span>
 
-            {/* SKILL NAME */}
             <h3>
               {skill.name}
             </h3>
 
-            {/* FIND TEACHERS */}
             <Link
               to={`/teachers?skill=${encodeURIComponent(
                 skill.name
@@ -122,14 +350,11 @@ function Skills() {
             >
               Find Teachers →
             </Link>
-
           </div>
         ))}
 
-        {/* NO RESULTS */}
         {filteredSkills.length === 0 && (
           <div className="skills-no-results">
-
             <div>🔍</div>
 
             <h3>
@@ -139,12 +364,10 @@ function Skills() {
             <p>
               Try searching for another skill.
             </p>
-
           </div>
         )}
 
       </div>
-
     </div>
   );
 }

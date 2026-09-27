@@ -6,6 +6,7 @@ const {
   sendRequest,
   getReceivedRequests,
   getSentRequests,
+  getAcceptedConnections,
   updateRequestStatus,
 } = require("../controllers/requestController");
 
@@ -19,6 +20,9 @@ router.get("/received", protect, getReceivedRequests);
 
 // Get requests sent by logged-in user
 router.get("/sent", protect, getSentRequests);
+
+// Get accepted connections
+router.get("/connections", protect, getAcceptedConnections);
 
 // Accept, reject, or complete a request
 router.put("/:id/status", protect, updateRequestStatus);

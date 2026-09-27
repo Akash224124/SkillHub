@@ -1,31 +1,72 @@
-import { useEffect } from "react";
 function AdminDashboard() {
-  return (
-    <div>
-      <h1>SkillHub Admin Dashboard</h1>
-
-      <h2>Welcome, Admin 👋</h2>
-
-      <button onClick={() => (window.location.href = "/admin/users")}>
-        Manage Users
-      </button>
-      <button onClick={() => (window.location.href = "/admin/requests")}>
-  Manage Requests
-</button>
-
-      
-
-      <button onClick={() => (window.location.href = "/admin/statistics")}>
-  Statistics
-</button>
-<button
-  onClick={() => {
+  const logout = () => {
     localStorage.removeItem("adminToken");
     window.location.href = "/admin/login";
-  }}
->
-  Logout
-</button>
+  };
+
+  return (
+    <div className="admin-page">
+      <div className="admin-container">
+
+        <div className="admin-title">
+          <h1>SkillHub Admin Dashboard</h1>
+          <p>Welcome back, Admin 👋</p>
+        </div>
+
+        <div className="admin-card-grid">
+
+          <div className="admin-card">
+            <h3>👥 Users</h3>
+            <p className="admin-card-number">Manage</p>
+
+            <button
+              className="admin-button"
+              onClick={() => {
+                window.location.href = "/admin/users";
+              }}
+            >
+              Manage Users →
+            </button>
+          </div>
+
+          <div className="admin-card">
+            <h3>📩 Requests</h3>
+            <p className="admin-card-number">Manage</p>
+
+            <button
+              className="admin-button"
+              onClick={() => {
+                window.location.href = "/admin/requests";
+              }}
+            >
+              Manage Requests →
+            </button>
+          </div>
+
+          <div className="admin-card">
+            <h3>📊 Statistics</h3>
+            <p className="admin-card-number">View</p>
+
+            <button
+              className="admin-button"
+              onClick={() => {
+                window.location.href = "/admin/statistics";
+              }}
+            >
+              View Statistics →
+            </button>
+          </div>
+
+        </div>
+
+        <button
+          className="admin-delete-button"
+          onClick={logout}
+        >
+          Logout
+        </button>
+
+      </div>
     </div>
   );
 }

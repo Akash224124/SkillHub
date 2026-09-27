@@ -1,16 +1,16 @@
+require("dotenv").config();
 const mongoose = require("mongoose");
-const dotenv = require("dotenv");
 const bcrypt = require("bcryptjs");
 const Admin = require("./models/Admin");
-
-dotenv.config();
 
 const createAdmin = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
 
+    console.log("MongoDB connected");
+
     const existingAdmin = await Admin.findOne({
-      username: "admin",
+      email: "akash@gmail.com",
     });
 
     if (existingAdmin) {
@@ -18,14 +18,19 @@ const createAdmin = async () => {
       process.exit();
     }
 
-    const hashedPassword = await bcrypt.hash("admin123", 10);
+    const hashedPassword = await bcrypt.hash(
+      "akash@123",
+      10
+    );
 
     await Admin.create({
-      username: "admin",
+      name: "Akash",
+      email: "akash@gmail.com",
       password: hashedPassword,
     });
 
     console.log("Admin created successfully");
+
     process.exit();
   } catch (error) {
     console.error("Error creating admin:", error);
