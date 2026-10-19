@@ -18,9 +18,9 @@ function Requests() {
       setLoading(true);
 
       const [received, sent] = await Promise.all([
-        axios.get("http://localhost:5000/api/requests/received", { headers }),
+        axios.get("http://10.116.157.62:5000/api/requests/received", { headers }),
 
-        axios.get("http://localhost:5000/api/requests/sent", { headers }),
+        axios.get("http://10.116.157.62:5000/api/requests/sent", { headers }),
       ]);
 
       setReceivedRequests(received.data);
@@ -45,7 +45,7 @@ function Requests() {
       setUpdatingId(id);
 
       const response = await axios.put(
-        `http://localhost:5000/api/requests/${id}/status`,
+        `http://10.116.157.62:5000/api/requests/${id}/status`,
         { status },
         { headers },
       );

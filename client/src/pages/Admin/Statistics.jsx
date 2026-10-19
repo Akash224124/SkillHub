@@ -11,7 +11,7 @@ function Statistics() {
     const fetchStatistics = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:5000/api/admin/statistics"
+          "http://10.116.157.62:5000/api/admin/statistics"
         );
 
         setStats(response.data);

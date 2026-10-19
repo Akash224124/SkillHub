@@ -19,7 +19,7 @@ function Teachers() {
 
       try {
         const response = await axios.get(
-          `http://localhost:5000/api/users/teachers?skill=${encodeURIComponent(
+          `http://10.116.157.62:5000/api/users/teachers?skill=${encodeURIComponent(
             skill
           )}`
         );
@@ -48,8 +48,8 @@ function Teachers() {
       setSending(teacher._id);
 
       await axios.post(
-        "http://localhost:5000/api/requests",
-        {
+      "http://10.116.157.62:5000/api/requests"
+      ,{
           receiver: teacher._id,
           skill: skill,
         },

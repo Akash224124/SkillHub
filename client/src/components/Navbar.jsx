@@ -1,9 +1,31 @@
+import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
 
 function Navbar() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -27,6 +49,7 @@ function Navbar() {
             <Link to="/requests">Requests</Link>
             <Link to="/chat">Chat</Link>
             <Link to="/notifications">Notifications</Link>
+            <Link to="/rate-user">Rate User</Link>
           </>
         ) : (
           <>
@@ -38,13 +61,41 @@ function Navbar() {
 
       <div className="nav-user">
         {token && (
-          <>
-            <span>👤 {user.name || "User"}</span>
-
-            <button type="button" onClick={logout}>
-              Logout
+          <div className="profile-menu-container" ref={profileRef}>
+            <button
+              type="button"
+              className="profile-icon-button"
+              onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+              aria-expanded={profileMenuOpen}
+              aria-label="Open profile menu"
+            >
+              <span className="profile-icon">👤</span>
+              <span>{user.name || "User"}</span>
+              
             </button>
-          </>
+
+            {profileMenuOpen && (
+              <div className="profile-dropdown">
+                <div className="profile-dropdown-heading">
+                  {user.name || "User"}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigate("/edit-profile");
+                  }}
+                >
+                  ✏️ Edit Profile
+                </button>
+
+                <button type="button" onClick={logout}>
+                  🚪 Logout
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </nav>

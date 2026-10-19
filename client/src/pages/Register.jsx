@@ -18,7 +18,7 @@ function Register() {
 
     try {
       const response = await axios.post(
-        "http://localhost:5000/api/auth/register",
+        "http://10.116.157.62:5000/api/auth/register",
         {
           name,
           email,

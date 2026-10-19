@@ -11,7 +11,7 @@ function Notifications() {
       const token = localStorage.getItem("token");
 
       const response = await axios.get(
-        "http://localhost:5000/api/notifications",
+        "http://10.116.157.62:5000/api/notifications",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -41,7 +41,7 @@ function Notifications() {
       const token = localStorage.getItem("token");
 
       const response = await axios.put(
-        `http://localhost:5000/api/notifications/${id}/read`,
+        `http://10.116.157.62:5000/api/notifications/${id}/read`,
         {},
         {
           headers: {

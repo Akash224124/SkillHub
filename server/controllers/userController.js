@@ -75,7 +75,76 @@ const updateSkills = async (req, res) => {
   }
 };
 
+// Get logged-in user's latest profile
+const getMyProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select(
+      "_id name email profileImage bio skillsToTeach skillsToLearn"
+    );
+    
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    res.json({ user });
+  } catch (error) {
+    console.error("Get my profile error:", error);
+
+    res.status(500).json({
+      message: "Failed to get profile",
+    });
+  }
+};
+
+const updateMyProfile = async (req, res) => {
+  try {
+    const { name, bio } = req.body;
+
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    if (typeof name === "string" && name.trim()) {
+      user.name = name.trim();
+    }
+
+    if (typeof bio === "string") {
+      user.bio = bio.trim();
+    }
+
+    await user.save();
+
+    res.json({
+      message: "Profile updated successfully",
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        profileImage: user.profileImage,
+        bio: user.bio,
+        skillsToTeach: user.skillsToTeach,
+        skillsToLearn: user.skillsToLearn,
+      },
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+    res.status(500).json({
+      message: "Failed to update profile",
+    });
+  }
+};
+
+
 module.exports = {
   getTeachersBySkill,
   updateSkills,
+  getMyProfile,
+  updateMyProfile,
 };

@@ -49,11 +49,35 @@ function Skills() {
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  // Load saved skills
-  useEffect(() => {
-    setSkillsToTeach(user.skillsToTeach || []);
-    setSkillsToLearn(user.skillsToLearn || []);
-  }, []);
+  // Load saved skills from the backend
+useEffect(() => {
+  const loadSkills = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await axios.get(
+        "http://10.116.157.62:5000/api/users/me",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const savedUser = response.data.user || response.data;
+
+      setSkillsToTeach(savedUser.skillsToTeach || []);
+      setSkillsToLearn(savedUser.skillsToLearn || []);
+
+      localStorage.setItem("user", JSON.stringify(savedUser));
+    } catch (error) {
+      console.error("Load skills error:", error);
+    }
+  };
+
+  loadSkills();
+}, []);
+  
 
   const addTeachSkill = () => {
     const skill = teachSkill.trim();
@@ -101,7 +125,7 @@ function Skills() {
       const token = localStorage.getItem("token");
 
       const response = await axios.put(
-        "http://localhost:5000/api/users/skills",
+        "http://10.116.157.62:5000/api/users/skills",
         {
           skillsToTeach,
           skillsToLearn,

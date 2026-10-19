@@ -10,7 +10,7 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const requestRoutes = require("./routes/requestRoutes");
 const userRoutes = require("./routes/userRoutes");
-
+const ratingRoutes = require("./routes/ratingRoutes");
 
 
 dotenv.config();
@@ -31,6 +31,8 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/ratings", ratingRoutes);
+
 // Test route
 app.get("/", (req, res) => {
   res.send("SkillHub Server is Running");

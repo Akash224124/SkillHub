@@ -17,7 +17,8 @@ import Skills from "./pages/skills";
 import Requests from "./pages/Requests";
 import Teachers from "./pages/Teachers";
 import Navbar from "./components/Navbar";
-
+import RateUser from "./pages/RateUser";
+import EditProfile from "./pages/EditProfile";
 function AdminProtected({ children }) {
   const adminToken = localStorage.getItem("adminToken");
 
@@ -159,7 +160,18 @@ function App() {
           path="*"
           element={<Navigate to="/" replace />}
         />
-      </Routes>
+      
+      <Route
+        path="/rate-user"
+        element={
+        token ? <RateUser /> : <Navigate to="/login" replace />}
+        />
+      <Route
+        path="/edit-profile"
+        element={
+        token ? <EditProfile /> : <Navigate to="/login" replace />}
+        />
+        </Routes>
     </BrowserRouter>
   );
 }

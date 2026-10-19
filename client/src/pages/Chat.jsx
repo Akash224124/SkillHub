@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import axios from "axios";
 
-const socket = io("http://localhost:5000");
-
+const socket = io("http://10.116.157.62:5000");
 function Chat() {
   const [connections, setConnections] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
