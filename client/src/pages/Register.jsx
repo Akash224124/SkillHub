@@ -1,15 +1,15 @@
 import { useState } from "react";
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import BrandMark from "../components/BrandMark";
 
 function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,7 +18,7 @@ function Register() {
 
     try {
       const response = await axios.post(
-        "http://10.116.157.62:5000/api/auth/register",
+        "http://localhost:5000/api/auth/register",
         {
           name,
           email,
@@ -32,7 +32,7 @@ function Register() {
         JSON.stringify(response.data.user)
       );
 
-      navigate("/dashboard");
+      window.location.href = "/dashboard";
     } catch (error) {
       setError(
         error.response?.data?.message ||
@@ -48,6 +48,7 @@ function Register() {
       <div className="auth-card">
 
         <div className="auth-logo">
+          <BrandMark />
           Skill<span>Hub</span>
         </div>
 
@@ -86,14 +87,24 @@ function Register() {
 
           <label>Password</label>
 
-          <input
-            type="password"
-            placeholder="Create a password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
-            required
-          />
+          <div className="password-input-wrap">
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Create a password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={6}
+              required
+            />
+            <button
+              type="button"
+              className="password-visibility-button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
 
           <button
             className="auth-button"

@@ -22,7 +22,7 @@ function SearchSkills() {
       setMessage("");
 
       const response = await axios.get(
-        `http://10.116.157.62:5000/api/users/teachers?skill=${encodeURIComponent(
+        `http://localhost:5000/api/users/teachers?skill=${encodeURIComponent(
           skill.trim()
         )}`
       );

@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 
-const API_URL = "http://10.116.157.62:5000";
+const API_URL = "http://localhost:5000";
 
 function RateUser() {
+  const [searchParams] = useSearchParams();
+  const requestedUserId = searchParams.get("userId") || "";
+  const requestedUserName = searchParams.get("userName") || "";
+  const isVideoCallRating = searchParams.get("source") === "video-call";
   const [users, setUsers] = useState([]);
-  const [ratedUser, setRatedUser] = useState("");
+  const [ratedUser, setRatedUser] = useState(requestedUserId);
   const [rating, setRating] = useState("5");
   const [review, setReview] = useState("");
   const [message, setMessage] = useState("");
@@ -24,6 +29,7 @@ function RateUser() {
         );
 
         setUsers(response.data);
+        setRatedUser(requestedUserId);
       } catch (error) {
         console.error("Loading users failed:", error);
         setMessage("Could not load connected users.");
@@ -31,7 +37,7 @@ function RateUser() {
     };
 
     fetchUsers();
-  }, []);
+  }, [requestedUserId]);
 
   const submitRating = async (e) => {
     e.preventDefault();
@@ -60,7 +66,6 @@ function RateUser() {
       );
 
       setMessage("Rating submitted successfully!");
-      setRatedUser("");
       setRating("5");
       setReview("");
     } catch (error) {
@@ -74,47 +79,79 @@ function RateUser() {
     }
   };
 
+  const selectedConnection = users.find(
+    (connection) => String(connection.user?._id) === ratedUser,
+  );
+  const selectedUserName =
+    selectedConnection?.user?.name || requestedUserName;
+
   return (
-    <div className="page-container">
+    <main className="page-container rating-page">
       <div className="page-heading">
-        <p className="eyebrow">Rate a User</p>
-        
-        
+        <p className="eyebrow">
+          {isVideoCallRating ? "VIDEO SESSION FEEDBACK" : "COMMUNITY FEEDBACK"}
+        </p>
+        <h1>
+          {isVideoCallRating
+            ? "How was your session?"
+            : "Recognize a great connection"}
+        </h1>
+        <p>
+          {isVideoCallRating
+            ? "Rate your video-call session and share feedback with your learning partner."
+            : "Share thoughtful feedback with someone you’ve learned with."}
+        </p>
       </div>
 
-      <form onSubmit={submitRating}>
-        <label htmlFor="ratedUser">Choose a person</label>
-        <select
-          id="ratedUser"
-          value={ratedUser}
-          onChange={(e) => setRatedUser(e.target.value)}
-          required
-        >
-          <option value="">Select a connected user</option>
-          {users.map((connection) => (
-            <option key={connection.user._id} value={connection.user._id}>
-              {connection.user.name}
-              {connection.skill ? ` — ${connection.skill}` : ""}
-            </option>
-          ))}
-        </select>
+      <form className="rating-form" onSubmit={submitRating}>
+        {requestedUserId ? (
+          <>
+            <span className="rating-label">Rating for</span>
+            <p className="rating-recipient">
+              {selectedUserName || "Selected connection"}
+            </p>
+            <input type="hidden" name="ratedUser" value={ratedUser} />
+          </>
+        ) : (
+          <>
+            <label htmlFor="ratedUser">Choose a person</label>
+            <select
+              id="ratedUser"
+              value={ratedUser}
+              onChange={(e) => setRatedUser(e.target.value)}
+              required
+            >
+              <option value="">Select a connected user</option>
+              {users.map((connection) => (
+                <option key={connection.requestId} value={connection.user._id}>
+                  {connection.user.name}
+                  {connection.skill ? ` — ${connection.skill}` : ""}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
 
-        {users.length === 0 && (
+        {!requestedUserId && users.length === 0 && (
           <p>You need an accepted connection before rating someone.</p>
         )}
 
-        <label htmlFor="rating">Rating</label>
-        <select
-          id="rating"
-          value={rating}
-          onChange={(e) => setRating(e.target.value)}
-        >
-          <option value="5">5 - Excellent</option>
-          <option value="4">4 - Very good</option>
-          <option value="3">3 - Good</option>
-          <option value="2">2 - Fair</option>
-          <option value="1">1 - Poor</option>
-        </select>
+        <span className="rating-label" id="rating-label">Your rating</span>
+        <div className="rating-stars" role="group" aria-labelledby="rating-label">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              className={Number(rating) >= star ? "selected" : ""}
+              onClick={() => setRating(String(star))}
+              aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
+              aria-pressed={Number(rating) === star}
+            >
+              ★
+            </button>
+          ))}
+          <span>{rating} / 5</span>
+        </div>
 
         <label htmlFor="review">Review (optional)</label>
         <textarea
@@ -125,13 +162,16 @@ function RateUser() {
           rows={4}
         />
 
-        <button type="submit" disabled={loading || users.length === 0}>
-          {loading ? "Submitting..." : "Submit Rating"}
+        <button
+          type="submit"
+          disabled={loading || (!requestedUserId && users.length === 0)}
+        >
+          {loading ? "Submitting..." : "Submit Review"}
         </button>
       </form>
 
-      {message && <p role="status">{message}</p>}
-    </div>
+      {message && <p className="rating-message" role="status">{message}</p>}
+    </main>
   );
 }
 

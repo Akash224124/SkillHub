@@ -6,6 +6,8 @@ function Requests() {
   const [sentRequests, setSentRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
 
   const token = localStorage.getItem("token");
 
@@ -16,17 +18,21 @@ function Requests() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
+      setLoadError("");
 
       const [received, sent] = await Promise.all([
-        axios.get("http://10.116.157.62:5000/api/requests/received", { headers }),
+        axios.get("http://localhost:5000/api/requests/received", { headers }),
 
-        axios.get("http://10.116.157.62:5000/api/requests/sent", { headers }),
+        axios.get("http://localhost:5000/api/requests/sent", { headers }),
       ]);
 
       setReceivedRequests(received.data);
       setSentRequests(sent.data);
     } catch (error) {
       console.error("Failed to load requests:", error);
+      setLoadError(
+        error.response?.data?.message || "Could not load your requests. Please try again.",
+      );
 
       if (error.response?.status === 401) {
         alert("Your session has expired. Please login again.");
@@ -43,9 +49,10 @@ function Requests() {
   const updateStatus = async (id, status) => {
     try {
       setUpdatingId(id);
+      setStatusMessage("");
 
       const response = await axios.put(
-        `http://10.116.157.62:5000/api/requests/${id}/status`,
+        `http://localhost:5000/api/requests/${id}/status`,
         { status },
         { headers },
       );
@@ -53,6 +60,7 @@ function Requests() {
       console.log("Request updated:", response.data);
 
       await fetchRequests();
+      setStatusMessage(`Request ${status} successfully.`);
     } catch (error) {
       console.error("Failed to update request:", error);
 
@@ -88,6 +96,9 @@ function Requests() {
 
           <p>Manage your learning and teaching requests.</p>
         </div>
+
+        {statusMessage && <div className="request-success-message" role="status">{statusMessage}</div>}
+        {loadError && <div className="request-load-error" role="alert">{loadError}</div>}
 
         <button
           className="refresh-button"

@@ -1,13 +1,14 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 
 
 function Navbar() {
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token") || localStorage.getItem("adminToken");
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const profileRef = useRef(null);
 
   useEffect(() => {
@@ -29,32 +30,64 @@ function Navbar() {
 
   const logout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("adminToken");
     localStorage.removeItem("user");
     window.location.href = "/login";
   };
 
+  const closeMenus = () => {
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+  };
+
   return (
     <nav className="navbar">
-      <Link to="/" className="logo">
-        Skill<span>Hub</span>
+      <Link to="/" className="logo" onClick={closeMenus}>
+        <img
+          className="navbar-logo-image"
+          src="/image/skillhub-logo.png"
+          alt="SkillHub"
+        />
       </Link>
 
-      <div className="nav-links">
-        <Link to="/">Home</Link>
+      <button
+        type="button"
+        className={`nav-menu-toggle ${mobileMenuOpen ? "open" : ""}`}
+        aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={mobileMenuOpen}
+        aria-controls="primary-navigation"
+        onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+
+      <div
+        className={`nav-links ${mobileMenuOpen ? "mobile-open" : ""}`}
+        id="primary-navigation"
+        aria-label="Primary navigation"
+      >
+        <NavLink to="/" end onClick={closeMenus}>Home</NavLink>
 
         {token ? (
           <>
-            <Link to="/dashboard">Dashboard</Link>
-            <Link to="/skills">Skills</Link>
-            <Link to="/requests">Requests</Link>
-            <Link to="/chat">Chat</Link>
-            <Link to="/notifications">Notifications</Link>
-            <Link to="/rate-user">Rate User</Link>
+            <NavLink to="/dashboard" onClick={closeMenus}>Dashboard</NavLink>
+            <NavLink to="/skills" onClick={closeMenus}>Find Teachers</NavLink>
+            <NavLink to="/smart-matches" onClick={closeMenus}>Smart Matches</NavLink>
+            <NavLink to="/requests" onClick={closeMenus}>Requests</NavLink>
+            <NavLink to="/chat" onClick={closeMenus}>Chat</NavLink>
+            <NavLink to="/notifications" onClick={closeMenus}>Notifications</NavLink>
+            <NavLink to="/learning-goals" onClick={closeMenus}>My Learning</NavLink>
+            <NavLink to="/bookings" onClick={closeMenus}>Sessions</NavLink>
+            {user.role === "admin" && (
+              <NavLink to="/admin/dashboard" onClick={closeMenus}>Admin</NavLink>
+            )}
           </>
         ) : (
           <>
-            <Link to="/login">Login</Link>
-            <Link to="/register">Register</Link>
+            <NavLink to="/login" onClick={closeMenus}>Login</NavLink>
+            <NavLink to="/register" onClick={closeMenus}>Register</NavLink>
           </>
         )}
       </div>
@@ -83,7 +116,17 @@ function Navbar() {
                 <button
                   type="button"
                   onClick={() => {
-                    setProfileMenuOpen(false);
+                    closeMenus();
+                    navigate("/profile");
+                  }}
+                >
+                  👤 View Profile
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus();
                     navigate("/edit-profile");
                   }}
                 >

@@ -3,6 +3,27 @@ const router = express.Router();
 const Rating = require("../models/Rating");
 const authMiddleware = require("../middleware/authMiddleware");
 
+router.get("/received", authMiddleware, async (req, res) => {
+  try {
+    const ratings = await Rating.find({ ratedUser: req.user._id })
+      .populate("ratedBy", "name profileImage")
+      .sort({ createdAt: -1 });
+
+    const averageRating = ratings.length
+      ? ratings.reduce((total, item) => total + item.rating, 0) / ratings.length
+      : 0;
+
+    res.json({
+      ratings,
+      averageRating: Number(averageRating.toFixed(1)),
+      totalRatings: ratings.length,
+    });
+  } catch (error) {
+    console.error("Get received ratings error:", error);
+    res.status(500).json({ message: "Failed to load received ratings." });
+  }
+});
+
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const { ratedUser, rating, review } = req.body;

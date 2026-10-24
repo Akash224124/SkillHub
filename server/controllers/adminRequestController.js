@@ -1,4 +1,5 @@
 const SkillRequest = require("../models/SkillRequest");
+const mongoose = require("mongoose");
 
 const getAllRequests = async (req, res) => {
   try {
@@ -19,7 +20,13 @@ const getAllRequests = async (req, res) => {
 
 const updateRequestStatus = async (req, res) => {
   try {
-    const { status } = req.body;
+    const status = req.body?.status;
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Request ID is invalid." });
+    }
+    if (!["pending", "accepted", "rejected", "completed"].includes(status)) {
+      return res.status(400).json({ message: "Request status is invalid." });
+    }
 
     const request = await SkillRequest.findByIdAndUpdate(
       req.params.id,

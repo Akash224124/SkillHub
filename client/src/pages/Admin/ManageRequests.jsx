@@ -4,30 +4,47 @@ import axios from "axios";
 function ManageRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const fetchRequests = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/admin/requests"
+        "http://localhost:5000/api/admin/requests",
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("adminToken")}`,
+          },
+        },
       );
 
       setRequests(response.data);
     } catch (error) {
       console.error("Failed to load requests:", error);
+      setError(error.response?.data?.message || "Could not load requests.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchRequests();
+    const loadRequests = async () => {
+      await Promise.resolve();
+      fetchRequests();
+    };
+    loadRequests();
   }, []);
 
   const updateStatus = async (id, status) => {
     try {
+      setError("");
       const response = await axios.put(
         `http://localhost:5000/api/admin/requests/${id}/status`,
-        { status }
+        { status },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("adminToken")}`,
+          },
+        },
       );
 
       setRequests((previousRequests) =>
@@ -37,7 +54,7 @@ function ManageRequests() {
       );
     } catch (error) {
       console.error("Failed to update request:", error);
-      alert("Failed to update request");
+      setError(error.response?.data?.message || "Failed to update request.");
     }
   };
 
@@ -53,6 +70,13 @@ function ManageRequests() {
         {loading ? (
           <div className="admin-card">
             <p>Loading requests...</p>
+          </div>
+        ) : error ? (
+          <div className="admin-card" role="alert">
+            <p>{error}</p>
+            <button className="admin-button" onClick={fetchRequests}>
+              Try again
+            </button>
           </div>
         ) : requests.length === 0 ? (
           <div className="admin-card">

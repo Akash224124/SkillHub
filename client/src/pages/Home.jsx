@@ -1,413 +1,402 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+
+const skillCards = [
+  {
+    name: "JavaScript",
+    category: "Programming",
+    icon: "⌘",
+    description: "Create interactive experiences for the web.",
+  },
+  {
+    name: "React",
+    category: "Programming",
+    icon: "⚛",
+    description: "Build interfaces from reusable components.",
+  },
+  {
+    name: "Python",
+    category: "Programming",
+    icon: "⌁",
+    description: "Explore coding, automation, and data.",
+  },
+  {
+    name: "UI/UX Design",
+    category: "Design",
+    icon: "✳",
+    description: "Design thoughtful, easy-to-use products.",
+  },
+  {
+    name: "Photography",
+    category: "Creative",
+    icon: "◉",
+    description: "Learn to tell stories through images.",
+  },
+  {
+    name: "English",
+    category: "Language",
+    icon: "文",
+    description: "Practice language skills with another learner.",
+  },
+];
+
+const featuredSkillQueries = ["JavaScript", "React", "Python"];
+
+const learningSteps = [
+  {
+    number: "01",
+    icon: "◎",
+    title: "Create your account",
+    description: "Join SkillHub and set up your learning profile.",
+    to: "/register",
+  },
+  {
+    number: "02",
+    icon: "↗",
+    title: "Share your skills",
+    description: "Add what you can teach and what you want to learn.",
+    to: "/edit-profile",
+  },
+  {
+    number: "03",
+    icon: "⌕",
+    title: "Find your match",
+    description: "Explore skills and find people who can teach them.",
+    to: "/skills",
+  },
+  {
+    number: "04",
+    icon: "↔",
+    title: "Connect and learn",
+    description: "Send a request, chat, and learn together.",
+    to: "/requests",
+  },
+];
 
 function Home() {
+  const [featuredTeachers, setFeaturedTeachers] = useState([]);
+  const [loadingTeachers, setLoadingTeachers] = useState(true);
+  const [teacherError, setTeacherError] = useState("");
+  const isAuthenticated = Boolean(localStorage.getItem("token"));
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    const loadFeaturedTeachers = async () => {
+      const results = await Promise.allSettled(
+        featuredSkillQueries.map((skill) =>
+          axios.get(
+            `http://localhost:5000/api/users/teachers?skill=${encodeURIComponent(skill)}`,
+          ),
+        ),
+      );
+
+      if (!isCurrent) return;
+
+      const teachersById = new Map();
+      let successfulQueries = 0;
+
+      results.forEach((result, index) => {
+        if (result.status !== "fulfilled") return;
+        successfulQueries += 1;
+
+        const matchingSkill = featuredSkillQueries[index];
+        result.value.data.forEach((teacher) => {
+          const id = String(teacher._id);
+          const existingTeacher = teachersById.get(id);
+          if (existingTeacher) {
+            existingTeacher.matchingSkills.add(matchingSkill);
+          } else {
+            teachersById.set(id, {
+              ...teacher,
+              matchingSkills: new Set([matchingSkill]),
+            });
+          }
+        });
+      });
+
+      if (successfulQueries === 0) {
+        setTeacherError("Featured teachers are unavailable right now.");
+      } else {
+        setFeaturedTeachers(
+          Array.from(teachersById.values()).map((teacher) => ({
+            ...teacher,
+            matchingSkills: [...teacher.matchingSkills],
+          })),
+        );
+      }
+
+      setLoadingTeachers(false);
+    };
+
+    loadFeaturedTeachers().catch((error) => {
+      console.error("Load featured teachers error:", error);
+      if (isCurrent) {
+        setTeacherError("Featured teachers are unavailable right now.");
+        setLoadingTeachers(false);
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const revealElements = document.querySelectorAll("[data-home-reveal]");
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    ) {
+      revealElements.forEach((element) => element.classList.add("is-visible"));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 },
+    );
+
+    revealElements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="skillhub-home-new">
-
-      {/* ================= HERO ================= */}
+    <main className="skillhub-home-new home-redesign">
       <section className="home-hero">
-
-        {/* LEFT SIDE */}
         <div className="home-hero-left">
-
           <div className="home-badge">
-            <span></span>
-            WELCOME TO SKILLHUB
+            <span aria-hidden="true" />
+            A COMMUNITY BUILT ON SHARED KNOWLEDGE
           </div>
 
           <h1>
-            Learn.
+            Exchange Skills,
             <br />
-            <span>Share.</span> Grow.
+            <span>Build a Better You</span>
           </h1>
 
           <p>
-            Connect with people, discover new skills,
-            <br />
-            and exchange knowledge with a community
-            <br />
-            that learns together.
+            Share what you know, discover what you love, and grow together
+            through meaningful skill exchange.
           </p>
 
           <div className="home-buttons">
-
             <Link to="/skills" className="home-primary-btn">
-              Explore Skills →
+              Find a Teacher <span aria-hidden="true">→</span>
             </Link>
-
-            <Link to="/register" className="home-secondary-btn">
-              Create Account
+            <Link
+              to={isAuthenticated ? "/edit-profile" : "/skills"}
+              className="home-secondary-btn"
+            >
+              Explore My Skills
             </Link>
-
           </div>
 
+          {!isAuthenticated && (
+            <p className="home-join-note">
+              New to SkillHub? <Link to="/register">Create your free account</Link>
+            </p>
+          )}
+
+          <div className="home-hero-note">
+            <span aria-hidden="true">✳</span>
+            Learn from someone. Teach someone. Grow together.
+          </div>
         </div>
 
-
-        {/* RIGHT SIDE */}
-        <div className="home-hero-right">
-
-          <div className="skill-network">
-
-            {/* CENTER */}
-            <div className="network-center">
-
-              <div className="network-logo">
-                ◆
-              </div>
-
-              <div className="network-title">
-                Skill<span>Hub</span>
-              </div>
-
-            </div>
-
-
-            {/* TOP LEFT */}
-            <div className="network-person person-one">
-
-              <div className="person-avatar">
-                👨🏻
-              </div>
-
-              <div className="person-info">
-                <small>Can teach</small>
-                <strong>⚛ React</strong>
-              </div>
-
-              <span className="person-arrow">↗</span>
-
-            </div>
-
-
-            {/* TOP RIGHT */}
-            <div className="network-person person-two">
-
-              <div className="person-avatar">
-                👩🏻
-              </div>
-
-              <div className="person-info">
-                <small>Wants to learn</small>
-                <strong>▣ UI / UX Design</strong>
-              </div>
-
-              <span className="person-arrow">✦</span>
-
-            </div>
-
-
-            {/* BOTTOM LEFT */}
-            <div className="network-person person-three">
-
-              <div className="person-avatar">
-                👩🏻‍💻
-              </div>
-
-              <div className="person-info">
-                <small>Can teach</small>
-                <strong>🐍 Python</strong>
-              </div>
-
-              <span className="person-arrow">↗</span>
-
-            </div>
-
-
-            {/* BOTTOM RIGHT */}
-            <div className="network-person person-four">
-
-              <div className="person-avatar">
-                👨🏻‍💻
-              </div>
-
-              <div className="person-info">
-                <small>Wants to learn</small>
-                <strong>📷 Photography</strong>
-              </div>
-
-              <span className="person-arrow">✦</span>
-
-            </div>
-
-
-            {/* CONNECTION DOTS */}
-            <div className="network-dot dot-one"></div>
-            <div className="network-dot dot-two"></div>
-            <div className="network-dot dot-three"></div>
-            <div className="network-dot dot-four"></div>
-
-          </div>
-
-
-          {/* RIGHT TEXT */}
-          <div className="network-message">
-            <span>Real People</span>
-            <span>Real Skills</span>
-            <span>Real Growth</span>
-            <i></i>
-          </div>
-
-
-          {/* FLOATING CARD */}
-          <div className="home-floating-card">
-
-            <div className="floating-icon">
-              💡
-            </div>
-
-            <div>
-              <strong>New skills.</strong>
-              <small>Bigger opportunities.</small>
-            </div>
-
-          </div>
-
+        <div className="hero-image">
+          <img
+            src="/images/skillhub-girl.png"
+            alt="A SkillHub learner studying on a laptop"
+          />
         </div>
-
       </section>
 
-
-      {/* ================= ABOUT ================= */}
-      <section className="home-intro">
-
-        <div className="home-section-label">
-          01 — ABOUT SKILLHUB
+      <section className="home-skills home-category-section" data-home-reveal>
+        <div className="home-section-heading">
+          <div>
+            <p className="home-section-label">A WORLD OF SHARED KNOWLEDGE</p>
+            <h2>Explore Skills</h2>
+            <p>Choose a starting point and find someone ready to share.</p>
+          </div>
+          <Link to="/skills" className="home-discover-all">
+            Browse all skills <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
-
-        <div className="home-intro-layout">
-
-          {/* LEFT */}
-          <div className="home-intro-content">
-
-            <h2>
-              Skills are
-              <br />
-              <span>meant to be shared.</span>
-            </h2>
-
-            
-
-          </div>
-
-
-          {/* RIGHT FEATURE CARDS */}
-          <div className="home-feature-grid">
-
-            {/* CARD 1 */}
-            <div className="home-feature-card">
-
-              <div className="feature-icon">
-                +
-              </div>
-
-              <h3>
-                Teach a skill
-              </h3>
-
-              <p>
-                Share the skills you know and
-                help another person learn.
-              </p>
-
-              <Link to="/skills">
-                Start Teaching →
-              </Link>
-
-            </div>
-
-
-            {/* CARD 2 */}
-            <div className="home-feature-card featured">
-
-              <div className="feature-icon">
-                ↔
-              </div>
-
-              <h3>
-                Exchange knowledge
-              </h3>
-
-              <p>
-                Learning does not have to be
-                one-directional. Teach something,
-                learn something and grow together.
-              </p>
-
-              <Link to="/skills">
-                Join the Community →
-              </Link>
-
-            </div>
-
-
-            {/* CARD 3 */}
-            <div className="home-feature-card">
-
-              <div className="feature-icon">
-                👥
-              </div>
-
-              <h3>
-                Build connections
-              </h3>
-
-              <p>
-                Meet people with different skills,
-                interests and experiences.
-              </p>
-
-              <Link to="/skills">
-                Explore People →
-              </Link>
-
-            </div>
-
-          </div>
-
+        <div className="home-category-grid">
+          {skillCards.map((skill) => (
+            <Link
+              className="home-category-card"
+              key={skill.name}
+              to={`/teachers?skill=${encodeURIComponent(skill.name)}`}
+            >
+              <span className="home-category-icon" aria-hidden="true">
+                {skill.icon}
+              </span>
+              <span className="home-category-type">{skill.category}</span>
+              <strong>{skill.name}</strong>
+              <span className="home-category-description">{skill.description}</span>
+              <span className="home-category-link">
+                Find a teacher <span aria-hidden="true">↗</span>
+              </span>
+            </Link>
+          ))}
         </div>
-
       </section>
 
-
-      {/* ================= HOW IT WORKS ================= */}
-      <section className="home-process">
-
-        <div className="home-section-label">
-          02 — HOW IT WORKS
+      <section className="home-community" data-home-reveal>
+        <div className="home-section-heading">
+          <div>
+            <p className="home-section-label">REAL PEOPLE, SHARED KNOWLEDGE</p>
+            <h2>Learn From Our Community</h2>
+            <p>Meet members who are sharing these skills on SkillHub.</p>
+          </div>
+          <Link to="/skills" className="home-discover-all">
+            Find your teacher <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
-        <div className="home-process-grid">
-
-          <div className="home-process-card">
-
-            <span className="process-number">
-              01
-            </span>
-
-            <div className="process-icon">
-              ⌕
-            </div>
-
-            <h3>
-              Choose a Skill
-            </h3>
-
-            <p>
-              Find something you want to learn
-              from the available skills.
-            </p>
-
+        {loadingTeachers ? (
+          <div className="home-teacher-grid" aria-label="Loading teachers">
+            {[1, 2, 3].map((item) => (
+              <div className="home-teacher-skeleton" key={item} aria-hidden="true" />
+            ))}
           </div>
-
-
-          <div className="home-process-card">
-
-            <span className="process-number">
-              02
-            </span>
-
-            <div className="process-icon">
-              ◎
-            </div>
-
-            <h3>
-              Find a Teacher
-            </h3>
-
-            <p>
-              Discover people who have experience
-              with the skill you want.
-            </p>
-
+        ) : teacherError ? (
+          <div className="home-teacher-state" role="status">
+            <p>{teacherError}</p>
+            <Link to="/skills">Explore skills instead →</Link>
           </div>
+        ) : featuredTeachers.length ? (
+          <div className="home-teacher-grid">
+            {featuredTeachers.slice(0, 3).map((teacher) => {
+              const featuredSkill = teacher.matchingSkills[0];
+              const imageUrl = teacher.profileImage
+                ? teacher.profileImage.startsWith("http")
+                  ? teacher.profileImage
+                  : `http://localhost:5000${teacher.profileImage}`
+                : null;
 
-
-          <div className="home-process-card">
-
-            <span className="process-number">
-              03
-            </span>
-
-            <div className="process-icon">
-              ↔
-            </div>
-
-            <h3>
-              Start Learning
-            </h3>
-
-            <p>
-              Send a request, connect through chat,
-              and exchange knowledge.
-            </p>
-
+              return (
+                <article className="home-teacher-card" key={teacher._id}>
+                  <div className="home-teacher-card-top">
+                    {imageUrl ? (
+                      <img src={imageUrl} alt="" className="home-teacher-avatar" />
+                    ) : (
+                      <span className="home-teacher-avatar home-teacher-initial">
+                        {teacher.name?.charAt(0).toUpperCase() || "S"}
+                      </span>
+                    )}
+                    <span className="home-teacher-available">
+                      <span aria-hidden="true" /> SkillHub member
+                    </span>
+                  </div>
+                  <h3>{teacher.name || "SkillHub member"}</h3>
+                  <p>
+                    {teacher.bio ||
+                      "Ready to share knowledge with the SkillHub community."}
+                  </p>
+                  <div className="home-teacher-skills">
+                    {(teacher.skillsToTeach || []).slice(0, 4).map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </div>
+                  <Link
+                    to={`/teachers?skill=${encodeURIComponent(featuredSkill)}`}
+                    className="home-teacher-link"
+                  >
+                    Find a teacher <span aria-hidden="true">→</span>
+                  </Link>
+                </article>
+              );
+            })}
           </div>
-
-        </div>
-
+        ) : (
+          <div className="home-teacher-state">
+            <p>
+              No teachers are listed for these featured skills yet. Explore the
+              directory to find other skills.
+            </p>
+            <Link to="/skills">Explore all skills →</Link>
+          </div>
+        )}
       </section>
 
-
-      {/* ================= CTA ================= */}
-      <section className="home-final">
-
-        <div className="home-final-small">
-          03 — GET STARTED
+      <section className="home-process" data-home-reveal>
+        <div className="home-section-label">HOW SKILLHUB WORKS</div>
+        <div className="home-process-heading">
+          <h2>
+            A small step can start
+            <br />
+            <span>a big exchange.</span>
+          </h2>
+          <p>
+            From joining the community to learning together, your next
+            connection starts here.
+          </p>
         </div>
 
+        <div className="home-process-grid home-process-grid-four">
+          {learningSteps.map((step) => (
+            <article className="home-process-card" key={step.number}>
+              <span className="process-number">{step.number}</span>
+              <div className="process-icon" aria-hidden="true">
+                {step.icon}
+              </div>
+              <h3>{step.title}</h3>
+              <p>{step.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-final" data-home-reveal>
+        <div className="home-final-small">YOUR NEXT CHAPTER STARTS HERE</div>
         <h2>
           What will you
           <br />
           <span>learn today?</span>
         </h2>
-
         <p>
-          Join SkillHub and start exchanging
-          knowledge with people around you.
+          Find a skill that sparks your curiosity, or share something you know
+          with the SkillHub community.
         </p>
-
         <Link
-          to="/register"
+          to={isAuthenticated ? "/skills" : "/register"}
           className="home-final-btn"
         >
-          Join SkillHub →
+          {isAuthenticated ? "Find your next skill" : "Join SkillHub"}
+          <span aria-hidden="true">→</span>
         </Link>
-
       </section>
 
-
-      {/* ================= FOOTER ================= */}
       <footer className="home-footer">
-
-        <div className="footer-logo">
-          Skill<span>Hub</span>
-        </div>
-
-        <div className="footer-text">
-          Learn. Share. Grow.
-        </div>
-
-        <div className="footer-links">
-
-          <Link to="/">
-            Home
-          </Link>
-
-          <Link to="/skills">
-            Skills
-          </Link>
-
-          <Link to="/login">
-            Login
-          </Link>
-
-        </div>
-
+        <Link to="/" className="footer-logo" aria-label="SkillHub home">
+          <img
+            className="footer-logo-image"
+            src="/image/skillhub-logo.png"
+            alt=""
+          />
+        </Link>
+        <div className="footer-text">Learn something. Share something.</div>
+        <nav className="footer-links" aria-label="Footer navigation">
+          <Link to="/">Home</Link>
+          <Link to="/skills">Skills</Link>
+          <Link to="/requests">Requests</Link>
+          <Link to="/chat">Chat</Link>
+        </nav>
       </footer>
-
-    </div>
+    </main>
   );
 }
 

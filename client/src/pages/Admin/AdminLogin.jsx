@@ -5,10 +5,14 @@ function AdminLogin() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setMessage("");
+    setLoading(true);
 
     try {
       const response = await axios.post(
@@ -17,19 +21,30 @@ function AdminLogin() {
           name,
           email,
           password,
-        }
+        },
       );
 
-      localStorage.setItem("adminToken", response.data.token);
+      if (
+        !response.data?.token ||
+        response.data.admin?.role !== "admin" ||
+        !response.data.admin?.id
+      ) {
+        setMessage("The server returned an incomplete admin login response. Please try again.");
+        return;
+      }
 
-      setMessage("Admin login successful!");
+      localStorage.setItem("adminToken", response.data.token);
+      localStorage.setItem("token", response.data.token);
+      localStorage.setItem("user", JSON.stringify(response.data.admin));
 
       window.location.href = "/admin/dashboard";
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-          "Admin login failed"
+          "Could not reach the SkillHub server. Check that the backend is running and try again.",
       );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -63,21 +78,31 @@ function AdminLogin() {
 
           <label>Password</label>
 
-          <input
-            type="password"
-            placeholder="Enter admin password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div className="password-input-wrap">
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter admin password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="password-visibility-button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
 
-          <button type="submit">
-            Login as Admin
+          <button type="submit" disabled={loading}>
+            {loading ? "Signing in..." : "Login as Admin"}
           </button>
         </form>
 
         {message && (
-          <p className="admin-message">
+          <p className="admin-message" role="alert">
             {message}
           </p>
         )}

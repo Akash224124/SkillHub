@@ -11,7 +11,7 @@ function Notifications() {
       const token = localStorage.getItem("token");
 
       const response = await axios.get(
-        "http://10.116.157.62:5000/api/notifications",
+        "http://localhost:5000/api/notifications",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -41,7 +41,7 @@ function Notifications() {
       const token = localStorage.getItem("token");
 
       const response = await axios.put(
-        `http://10.116.157.62:5000/api/notifications/${id}/read`,
+        `http://localhost:5000/api/notifications/${id}/read`,
         {},
         {
           headers: {
@@ -61,6 +61,10 @@ function Notifications() {
       console.error(
         "Failed to mark notification as read:",
         error
+      );
+      setError(
+        error.response?.data?.message ||
+          "Could not update that notification. Please try again.",
       );
     }
   };
@@ -92,9 +96,9 @@ function Notifications() {
     <div className="page-container">
       <div className="page-heading notification-heading">
         <div>
-          <p className="eyebrow">ACTIVITY CENTER</p>
+          <p className="eyebrow">ACTIVITY </p>
 
-          <h1>Notifications</h1>
+          <h1 className="no">Notifications</h1>
 
           <p>
             Stay updated with your SkillHub activity.
@@ -133,8 +137,20 @@ function Notifications() {
               className={`notification-card ${
                 !notification.isRead ? "unread" : ""
               }`}
+              role="button"
+              tabIndex={notification.isRead ? -1 : 0}
+              aria-label={`${notification.message}${notification.isRead ? "" : ", mark as read"}`}
               onClick={() => {
                 if (!notification.isRead) {
+                  markAsRead(notification._id);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (
+                  !notification.isRead &&
+                  (event.key === "Enter" || event.key === " ")
+                ) {
+                  event.preventDefault();
                   markAsRead(notification._id);
                 }
               }}
