@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 const API_URL = "http://localhost:5000";
 
 function RateUser() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedUserId = searchParams.get("userId") || "";
   const requestedUserName = searchParams.get("userName") || "";
@@ -15,6 +16,17 @@ function RateUser() {
   const [review, setReview] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const redirectTimer = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (redirectTimer.current) {
+        window.clearTimeout(redirectTimer.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -65,9 +77,13 @@ function RateUser() {
         },
       );
 
-      setMessage("Rating submitted successfully!");
+      setSubmitted(true);
+      setMessage("Rating submitted successfully! Taking you to chat...");
       setRating("5");
       setReview("");
+      redirectTimer.current = window.setTimeout(() => {
+        navigate("/chat");
+      }, 1500);
     } catch (error) {
       console.error("Submitting rating failed:", error);
       setMessage(
@@ -164,13 +180,20 @@ function RateUser() {
 
         <button
           type="submit"
-          disabled={loading || (!requestedUserId && users.length === 0)}
+          disabled={loading || submitted || (!requestedUserId && users.length === 0)}
         >
           {loading ? "Submitting..." : "Submit Review"}
         </button>
       </form>
 
-      {message && <p className="rating-message" role="status">{message}</p>}
+      {message && (
+        <p
+          className={`rating-message${submitted ? " rating-message-success" : ""}`}
+          role="status"
+        >
+          {message}
+        </p>
+      )}
     </main>
   );
 }

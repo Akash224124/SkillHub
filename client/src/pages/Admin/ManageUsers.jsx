@@ -123,15 +123,16 @@ function ManageUsers() {
   return (
     <main className="admin-page admin-dashboard-page">
       <div className="admin-container">
+        <Link className="admin-subpage-back" to="/admin/dashboard" aria-label="Back to admin dashboard">
+          <span aria-hidden="true">←</span>
+          <span>Back to admin dashboard</span>
+        </Link>
         <header className="admin-title">
           <div>
             <p className="admin-eyebrow">ACCOUNT DIRECTORY</p>
             <h1>Manage users</h1>
             <p>Search member profiles, skills, and administrator roles.</p>
           </div>
-          <Link className="admin-outline-button" to="/admin/dashboard">
-            Back to dashboard
-          </Link>
         </header>
 
         <form className="admin-user-filters" onSubmit={applySearch}>

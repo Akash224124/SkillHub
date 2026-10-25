@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 
 function ManageRequests() {
   const [requests, setRequests] = useState([]);
@@ -59,9 +60,12 @@ function ManageRequests() {
   };
 
   return (
-    <div className="admin-page">
+    <div className="admin-page admin-requests-page">
       <div className="admin-container">
-
+        <Link className="admin-subpage-back" to="/admin/dashboard" aria-label="Back to admin dashboard">
+          <span aria-hidden="true">←</span>
+          <span>Back to admin dashboard</span>
+        </Link>
         <div className="admin-title">
           <h1>Manage Requests</h1>
           <p>View and manage SkillHub skill exchange requests.</p>
@@ -146,15 +150,6 @@ function ManageRequests() {
             ))}
           </div>
         )}
-
-        <button
-          className="admin-button admin-back-button"
-          onClick={() => {
-            window.location.href = "/admin/dashboard";
-          }}
-        >
-          ← Back to Dashboard
-        </button>
 
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 
 function Statistics() {
   const [stats, setStats] = useState({
@@ -41,9 +42,12 @@ function Statistics() {
   }, []);
 
   return (
-    <div className="admin-page">
+    <div className="admin-page admin-statistics-page">
       <div className="admin-container">
-
+        <Link className="admin-subpage-back" to="/admin/dashboard" aria-label="Back to admin dashboard">
+          <span aria-hidden="true">←</span>
+          <span>Back to admin dashboard</span>
+        </Link>
         <div className="admin-title">
           <h1>SkillHub Statistics</h1>
           <p>Overview of activity on the SkillHub platform.</p>
@@ -75,15 +79,6 @@ function Statistics() {
             </p>
           </div>
         )}
-
-        <button
-          className="admin-button"
-          onClick={() => {
-            window.location.href = "/admin/dashboard";
-          }}
-        >
-          ← Back to Dashboard
-        </button>
 
       </div>
     </div>

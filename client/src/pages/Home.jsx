@@ -181,7 +181,7 @@ function Home() {
           <h1>
             Exchange Skills,
             <br />
-            <span>Build a Better You</span>
+            <span>Grow Together</span>
           </h1>
 
           <p>
@@ -385,8 +385,9 @@ function Home() {
           <img
             className="footer-logo-image"
             src="/image/skillhub-logo.png"
-            alt=""
+            alt="SkillHub logo"
           />
+          <span className="footer-logo-text">Skill<span>Hub</span></span>
         </Link>
         <div className="footer-text">Learn something. Share something.</div>
         <nav className="footer-links" aria-label="Footer navigation">
