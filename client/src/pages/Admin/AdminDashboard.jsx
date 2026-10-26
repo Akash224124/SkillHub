@@ -62,9 +62,7 @@ function AdminDashboard() {
             <h1>Admin dashboard</h1>
             <p>Platform activity and account management.</p>
           </div>
-          <button type="button" className="admin-outline-button" onClick={logout}>
-            Sign out
-          </button>
+          
         </header>
 
         <nav className="admin-dashboard-nav" aria-label="Admin tools">
