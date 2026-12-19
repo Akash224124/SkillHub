@@ -1,9 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { io } from "socket.io-client";
 import axios from "axios";
 
 const socket = io("http://localhost:5000");
+
+function formatCertificateDuration(seconds) {
+  if (!Number.isFinite(seconds)) return "Not recorded";
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  if (minutes === 0) return `${remainingSeconds} sec`;
+  return remainingSeconds
+    ? `${minutes} min ${remainingSeconds} sec`
+    : `${minutes} min`;
+}
+
+function formatSessionDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Time unavailable"
+    : new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date);
+}
+
+function getParticipantId(participant) {
+  return String(participant?._id || participant || "");
+}
 
 const cleanupVideoMedia = ({
   localStreamRef,
@@ -42,7 +66,6 @@ const cleanupVideoMedia = ({
 };
 
 function Chat() {
-  const navigate = useNavigate();
   const [connections, setConnections] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -54,6 +77,10 @@ function Chat() {
 
   const [loadingConnections, setLoadingConnections] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [sessionBookings, setSessionBookings] = useState([]);
+  const [loadingSessionBookings, setLoadingSessionBookings] = useState(false);
+  const [sessionBookingsError, setSessionBookingsError] = useState("");
+  const [sessionCompletionNotice, setSessionCompletionNotice] = useState(null);
 
   // =========================
   // VIDEO CALL STATE
@@ -73,6 +100,9 @@ function Chat() {
   const activeVideoRoomRef = useRef(null);
   const callAttemptRef = useRef(0);
   const callConnectedRef = useRef(false);
+  const callStartedAtRef = useRef(null);
+  const callReportedRef = useRef(false);
+  const activeBookingIdRef = useRef(null);
 
   const pendingIceCandidatesRef = useRef([]);
   const pendingOfferRef = useRef(null);
@@ -87,6 +117,59 @@ function Chat() {
 
   const senderId = user._id || user.id;
 
+  const reportCallAttendance = async () => {
+    if (!callConnectedRef.current || !selectedUser?._id || callReportedRef.current) return;
+
+    callReportedRef.current = true;
+    const startedAt = callStartedAtRef.current;
+    const durationSeconds = startedAt
+      ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+      : 0;
+
+    try {
+      const token = localStorage.getItem("token");
+      const bookingId = activeBookingIdRef.current;
+      const response = await axios.post(
+        "http://localhost:5000/api/bookings/attendance",
+        {
+          participantId: selectedUser._id,
+          durationSeconds,
+          ...(bookingId && { bookingId }),
+        },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (response.data.completed) {
+        const completedBookingId = response.data.bookingId || bookingId;
+        setSessionBookings((current) =>
+          current.map((booking) =>
+            String(booking._id) === String(completedBookingId)
+              ? {
+                  ...booking,
+                  status: "completed",
+                  callDurationSeconds: response.data.callDurationSeconds ?? durationSeconds,
+                  callEndedAt: response.data.callEndedAt,
+                }
+              : booking,
+          ),
+        );
+        setSessionCompletionNotice({
+          skill: response.data.skill || "Session",
+          durationSeconds: response.data.callDurationSeconds ?? durationSeconds,
+        });
+      }
+      if (response.data.certificateMessageCreated && response.data.certificateMessage) {
+        socket.emit("sendMessage", {
+          ...response.data.certificateMessage,
+          sender: senderId,
+          receiver: selectedUser._id,
+        });
+      }
+    } catch (error) {
+      console.error("Call attendance update failed:", error);
+      callReportedRef.current = false;
+    }
+  };
+
   // =========================
   // VIDEO ROOM ID
   // =========================
@@ -94,6 +177,13 @@ function Chat() {
   const videoRoomId = selectedUser?._id
     ? [String(senderId), String(selectedUser._id)].sort().join("-")
     : null;
+  const visibleSessionBookings = sessionBookings.filter((booking) => {
+    if (!selectedUser?._id || !["confirmed", "completed"].includes(booking.status)) {
+      return false;
+    }
+    return [booking.requester, booking.invitee || booking.teacher]
+      .some((participant) => getParticipantId(participant) === String(selectedUser._id));
+  });
 
   // =========================
   // LOAD CONNECTIONS
@@ -143,10 +233,9 @@ function Chat() {
         setConnections(uniqueConnections);
 
         if (uniqueConnections.length > 0) {
-  setSelectedUser(uniqueConnections[0].user);
-}
+          setSelectedUser(uniqueConnections[0].user);
         }
-       catch (error) {
+      } catch (error) {
         console.error("Failed to load connections:", error);
       } finally {
         setLoadingConnections(false);
@@ -236,6 +325,56 @@ function Chat() {
 
     loadMessages();
   }, [senderId, selectedUser]);
+
+  useEffect(() => {
+    let active = true;
+    if (!senderId || !selectedUser?._id) {
+      setSessionBookings([]);
+      setSessionBookingsError("");
+      setLoadingSessionBookings(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    const loadSessionBookings = async () => {
+      setLoadingSessionBookings(true);
+      setSessionBookingsError("");
+      try {
+        const headers = {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        };
+        const [upcomingResponse, pastResponse] = await Promise.all([
+          axios.get("http://localhost:5000/api/bookings?view=upcoming&page=1&limit=50", { headers }),
+          axios.get("http://localhost:5000/api/bookings?view=past&page=1&limit=50", { headers }),
+        ]);
+        if (active) {
+          setSessionBookings([
+            ...(upcomingResponse.data.bookings || []),
+            ...(pastResponse.data.bookings || []),
+          ]);
+        }
+      } catch (error) {
+        if (active) {
+          console.error("Failed to load chat session bookings:", error);
+          setSessionBookingsError(
+            error.response?.data?.message || "Could not load session bookings.",
+          );
+        }
+      } finally {
+        if (active) setLoadingSessionBookings(false);
+      }
+    };
+
+    loadSessionBookings();
+    return () => {
+      active = false;
+    };
+  }, [senderId, selectedUser?._id]);
+
+  useEffect(() => {
+    setSessionCompletionNotice(null);
+  }, [selectedUser?._id]);
 
   // =========================
   // RECEIVE REAL-TIME MESSAGES
@@ -348,6 +487,7 @@ function Chat() {
       if (peerConnection.connectionState === "failed") {
         console.log("Video connection ended");
         callAttemptRef.current += 1;
+        activeBookingIdRef.current = null;
         if (activeVideoRoomRef.current) {
           socket.emit("leaveVideoCall", {
             roomId: activeVideoRoomRef.current,
@@ -379,13 +519,16 @@ function Chat() {
   // START VIDEO CALL
   // =========================
 
-  const startVideoCall = async () => {
+  const startVideoCall = async (bookingId = null) => {
     if (!selectedUser?._id || !videoRoomId) {
       return;
     }
 
     const callAttempt = ++callAttemptRef.current;
+    activeBookingIdRef.current = bookingId ? String(bookingId) : null;
+    setSessionCompletionNotice(null);
     callConnectedRef.current = false;
+    callStartedAtRef.current = null;
     activeVideoRoomRef.current = videoRoomId;
     setCalling(true);
     setInCall(true);
@@ -438,8 +581,10 @@ function Chat() {
 
       socket.emit("videoCallNotification", {
         receiverId: selectedUser._id,
+        callerId: senderId,
         callerName: user.name,
         roomId: videoRoomId,
+        bookingId: activeBookingIdRef.current,
       });
 
       const offer = await peerConnection.createOffer();
@@ -472,6 +617,7 @@ function Chat() {
           acceptedIncomingCallRef,
         });
         activeVideoRoomRef.current = null;
+        activeBookingIdRef.current = null;
         setCalling(false);
         setInCall(false);
       }
@@ -492,7 +638,9 @@ function Chat() {
     console.log("Accepted incoming video call:", incomingCall.roomId);
 
     const callAttempt = ++callAttemptRef.current;
+    activeBookingIdRef.current = incomingCall.bookingId || null;
     callConnectedRef.current = false;
+    callStartedAtRef.current = null;
     activeVideoRoomRef.current = incomingCall.roomId;
     setCalling(true);
     setInCall(true);
@@ -554,6 +702,7 @@ function Chat() {
           acceptedIncomingCallRef,
         });
         activeVideoRoomRef.current = null;
+        activeBookingIdRef.current = null;
         setCalling(false);
         setInCall(false);
       }
@@ -604,8 +753,9 @@ function Chat() {
   const endVideoCall = () => {
     console.log("Ending video call");
 
-    const shouldRateSession = callConnectedRef.current;
+    reportCallAttendance();
     callAttemptRef.current += 1;
+    activeBookingIdRef.current = null;
     callConnectedRef.current = false;
     if (incomingCall && !acceptedIncomingCallRef.current) {
       socket.emit("rejectVideoCall", {
@@ -636,14 +786,6 @@ function Chat() {
     setCalling(false);
     setInCall(false);
     setIncomingCall(null);
-
-    if (shouldRateSession && selectedUser?._id) {
-      navigate(
-        `/rate-user?userId=${selectedUser._id}&userName=${encodeURIComponent(
-          selectedUser.name || "SkillHub member",
-        )}&source=video-call`,
-      );
-    }
   };
 
   // =========================
@@ -730,6 +872,8 @@ function Chat() {
         });
 
         callConnectedRef.current = true;
+        callStartedAtRef.current = callStartedAtRef.current || Date.now();
+        callReportedRef.current = false;
         setCalling(false);
         setInCall(true);
       } catch (error) {
@@ -776,6 +920,8 @@ function Chat() {
         pendingIceCandidatesRef.current = [];
 
         callConnectedRef.current = true;
+        callStartedAtRef.current = callStartedAtRef.current || Date.now();
+        callReportedRef.current = false;
         setCalling(false);
         setInCall(true);
       } catch (error) {
@@ -812,8 +958,9 @@ function Chat() {
 
     const handleUserLeftVideoCall = () => {
       console.log("Other user left video call");
-      const shouldRateSession = callConnectedRef.current;
+      reportCallAttendance();
       callAttemptRef.current += 1;
+      activeBookingIdRef.current = null;
       callConnectedRef.current = false;
       activeVideoRoomRef.current = null;
       cleanupVideoMedia({
@@ -828,14 +975,6 @@ function Chat() {
       });
       setCalling(false);
       setInCall(false);
-
-      if (shouldRateSession && selectedUser?._id) {
-        navigate(
-          `/rate-user?userId=${selectedUser._id}&userName=${encodeURIComponent(
-            selectedUser.name || "SkillHub member",
-          )}&source=video-call`,
-        );
-      }
     };
 
     // Make the offer handler available to acceptIncomingCall (outside this effect).
@@ -855,20 +994,27 @@ function Chat() {
         handleOfferRef.current = null;
       }
     };
-  }, [navigate, selectedUser, videoRoomId]);
+  }, [selectedUser, videoRoomId]);
 
   // =========================
   // INCOMING VIDEO CALL
   // =========================
 
   useEffect(() => {
-    const handleIncomingVideoCall = ({ callerId, callerName, roomId }) => {
+    const handleIncomingVideoCall = ({ callerId, callerName, roomId, bookingId }) => {
       console.log("Incoming video call:", roomId);
+      const callerConnection = connections.find(
+        (connection) => getParticipantId(connection.user) === String(callerId),
+      );
+      if (callerConnection?.user) {
+        setSelectedUser(callerConnection.user);
+      }
 
       setIncomingCall({
         callerId,
         callerName,
         roomId,
+        bookingId,
       });
     };
 
@@ -877,7 +1023,7 @@ function Chat() {
     return () => {
       socket.off("incomingVideoCall", handleIncomingVideoCall);
     };
-  }, []);
+  }, [connections]);
 
   useEffect(() => {
     const handleCallRejected = ({ roomId }) => {
@@ -1114,6 +1260,7 @@ function Chat() {
                     Connected
                   </p>
                 </div>
+                
 
                 {!inCall ? (
                   <button
@@ -1133,6 +1280,76 @@ function Chat() {
                   </button>
                 )}
               </div>
+
+              {(loadingSessionBookings ||
+                sessionBookingsError ||
+                sessionCompletionNotice ||
+                visibleSessionBookings.length > 0) && (
+                <section className="chat-sessions" aria-label="Booked sessions">
+                  <div className="chat-sessions-heading">
+                    <h3>Sessions</h3>
+                    <span>{visibleSessionBookings.length}</span>
+                  </div>
+                  {sessionCompletionNotice && (
+                    <div className="chat-session-completion-notice" role="status">
+                      <div>
+                        <strong>{sessionCompletionNotice.skill} session completed</strong>
+                        <p>
+                          Duration: {formatCertificateDuration(sessionCompletionNotice.durationSeconds)}.
+                          Your chat history and session details are saved.
+                        </p>
+                      </div>
+                      <Link
+                        to={`/rate-user?userId=${selectedUser._id}&userName=${encodeURIComponent(
+                          selectedUser.name || "SkillHub member",
+                        )}&source=video-call`}
+                      >
+                        Rate partner
+                      </Link>
+                    </div>
+                  )}
+                  {loadingSessionBookings ? (
+                    <p className="chat-sessions-state" role="status">Loading sessions…</p>
+                  ) : sessionBookingsError ? (
+                    <p className="chat-sessions-state chat-sessions-error" role="alert">
+                      {sessionBookingsError}
+                    </p>
+                  ) : (
+                    <div className="chat-session-list">
+                      {visibleSessionBookings.map((booking) => (
+                        <article className="chat-session-card" key={booking._id}>
+                          <div className="chat-session-details">
+                            <span className={`chat-session-status chat-session-status-${booking.status}`}>
+                              {booking.status === "completed" ? "Session completed" : "Confirmed session"}
+                            </span>
+                            <h4>{booking.skill}</h4>
+                            <p>{formatSessionDate(booking.startAt)}</p>
+                            <p>{booking.durationMinutes} minutes</p>
+                            {booking.status === "completed" &&
+                              Number.isFinite(booking.callDurationSeconds) && (
+                                <p>Call duration: {formatCertificateDuration(booking.callDurationSeconds)}</p>
+                              )}
+                          </div>
+                          {booking.status === "confirmed" ? (
+                            <button
+                              type="button"
+                              className="chat-session-start-button"
+                              onClick={() => startVideoCall(booking._id)}
+                              disabled={inCall || calling}
+                            >
+                              {calling && String(activeBookingIdRef.current) === String(booking._id)
+                                ? "Starting…"
+                                : "Start Session"}
+                            </button>
+                          ) : (
+                            <span className="chat-session-complete-label">Completed</span>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* ========================= */}
               {/* VIDEO CALL */}
@@ -1197,6 +1414,25 @@ function Chat() {
                       >
                         <div className="message-bubble">
                           {msg.message && <p>{msg.message}</p>}
+
+                          {msg.certificate && typeof msg.certificate === "object" && (
+                            <article className="certificate-card chat-certificate-card">
+                              <div className="certificate-card-mark" aria-hidden="true">SH</div>
+                              <div className="certificate-card-copy">
+                                <p className="certificate-eyebrow">CERTIFICATE OF ACHIEVEMENT</p>
+                                <h3>{msg.certificate.skillName}</h3>
+                                <p>Presented to {msg.certificate.learnerName}</p>
+                                <p>Instructor: {msg.certificate.instructorName}</p>
+                                <p>Session duration: {formatCertificateDuration(msg.certificate.durationSeconds)}</p>
+                                <p className="certificate-id">{msg.certificate.certificateId}</p>
+                              </div>
+                              <div className="certificate-card-actions">
+                                <Link to={`/verify/${encodeURIComponent(msg.certificate.certificateId)}`}>
+                                  View certificate
+                                </Link>
+                              </div>
+                            </article>
+                          )}
 
                           {msg.attachment && (
                             <div className="chat-attachment">

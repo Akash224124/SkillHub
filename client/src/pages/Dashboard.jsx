@@ -143,7 +143,7 @@ function Dashboard() {
         <aside className="dashboard-quick-panel">
           <p className="dashboard-eyebrow">QUICK ACTIONS</p>
           <h2>Make your next move</h2>
-          <Link to="/skills" className="dashboard-quick-action">
+          <Link to="/edit-profile" className="dashboard-quick-action">
             <span className="quick-action-icon" aria-hidden="true">＋</span>
             <span><strong>Update my skills</strong><small>Show what you teach and want to learn</small></span>
             <span aria-hidden="true">→</span>

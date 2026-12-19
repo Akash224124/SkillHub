@@ -55,9 +55,9 @@ function Navbar() {
           src="/image/skillhub-logo.png"
           alt="SkillHub logo"
         />
-        <span className="logo-text">Skill<span>Hub</span></span>
+        <span className="logo-text"><span></span></span>
       </Link>
-
+    
       {showNavigationToggle && (
         <button
           type="button"
@@ -96,7 +96,10 @@ function Navbar() {
                 <NavLink to="/chat" onClick={closeMenus}>Chat</NavLink>
                 <NavLink to="/notifications" onClick={closeMenus}>Notifications</NavLink>
                 <NavLink to="/learning-goals" onClick={closeMenus}>My Learning</NavLink>
-                <NavLink to="/bookings" onClick={closeMenus}>Sessions</NavLink>
+                <NavLink to="/bookings" onClick={closeMenus}>Bookings</NavLink>
+                <NavLink to="/certificates" onClick={closeMenus}>My Certificates</NavLink>
+                
+                
                 {isAdmin && (
                   <NavLink to="/admin/dashboard" onClick={closeMenus}>Admin</NavLink>
                 )}

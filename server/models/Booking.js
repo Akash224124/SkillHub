@@ -8,6 +8,18 @@ const bookingSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    invitee: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    skillRequest: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SkillRequest",
+      default: null,
+      index: true,
+    },
     teacher: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -32,7 +44,7 @@ const bookingSchema = new mongoose.Schema(
     durationMinutes: {
       type: Number,
       required: true,
-      min: 15,
+      min: 30,
       max: 180,
     },
     message: {
@@ -55,6 +67,25 @@ const bookingSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       default: null,
+    },
+    callStartedAt: {
+      type: Date,
+      default: null,
+    },
+    callEndedAt: {
+      type: Date,
+      default: null,
+    },
+    callDurationSeconds: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    attendancePercentage: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
     },
     activeRequestKey: {
       type: String,

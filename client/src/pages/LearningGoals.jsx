@@ -17,6 +17,12 @@ const emptyDraft = () => ({
   milestones: [],
 });
 
+function calculateMilestoneProgress(milestones) {
+  if (!milestones.length) return null;
+  const completed = milestones.filter((milestone) => milestone.completed).length;
+  return Math.round((completed / milestones.length) * 100);
+}
+
 function formatTargetDate(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -146,7 +152,7 @@ function LearningGoals() {
 
     const payload =
       formMode === "progress"
-        ? { progress: Number(draft.progress) }
+        ? { progress: Number(draft.progress), milestones: draft.milestones }
         : {
             title: draft.title.trim(),
             description: draft.description.trim(),
@@ -211,27 +217,41 @@ function LearningGoals() {
   };
 
   const updateMilestone = (index, changes) => {
-    setDraft((current) => ({
-      ...current,
-      milestones: current.milestones.map((milestone, itemIndex) =>
+    setDraft((current) => {
+      const milestones = current.milestones.map((milestone, itemIndex) =>
         itemIndex === index ? { ...milestone, ...changes } : milestone,
-      ),
-    }));
+      );
+      const milestoneProgress = calculateMilestoneProgress(milestones);
+      return {
+        ...current,
+        milestones,
+        progress: milestoneProgress ?? 0,
+      };
+    });
   };
 
   const addMilestone = () => {
     if (draft.milestones.length >= 30) return;
-    setDraft((current) => ({
-      ...current,
-      milestones: [...current.milestones, { title: "", completed: false }],
-    }));
+    setDraft((current) => {
+      const milestones = [...current.milestones, { title: "", completed: false }];
+      return {
+        ...current,
+        milestones,
+        progress: calculateMilestoneProgress(milestones) ?? 0,
+      };
+    });
   };
 
   const removeMilestone = (index) => {
-    setDraft((current) => ({
-      ...current,
-      milestones: current.milestones.filter((_, itemIndex) => itemIndex !== index),
-    }));
+    setDraft((current) => {
+      const milestones = current.milestones.filter((_, itemIndex) => itemIndex !== index);
+      const milestoneProgress = calculateMilestoneProgress(milestones);
+      return {
+        ...current,
+        milestones,
+        progress: milestoneProgress ?? 0,
+      };
+    });
   };
 
   return (
@@ -445,24 +465,37 @@ function LearningGoals() {
                 </>
               )}
 
-              <label className="goal-form-field goal-progress-field">
-                <span className="goal-form-label-row">
-                  Progress <strong>{draft.progress}%</strong>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={draft.progress}
-                  onChange={(event) => setDraft((current) => ({ ...current, progress: Number(event.target.value) }))}
-                  aria-label="Goal progress percentage"
-                />
-                <span className="goal-form-help">At 100%, this goal is marked completed. Set it below 100% to reopen it.</span>
-              </label>
+              {draft.milestones.length === 0 && (
+                <label className="goal-form-field goal-progress-field">
+                  <span className="goal-form-label-row">
+                    Progress <strong>{draft.progress}%</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={draft.progress}
+                    onChange={(event) => setDraft((current) => ({ ...current, progress: Number(event.target.value) }))}
+                    aria-label="Goal progress percentage"
+                  />
+                  <span className="goal-form-help">At 100%, this goal is marked completed. Set it below 100% to reopen it.</span>
+                </label>
+              )}
 
-              {formMode !== "progress" && (
-                <fieldset className="goal-milestone-fields">
+              {draft.milestones.length > 0 && (
+                <div className="goal-progress-field">
+                  <span className="goal-form-label-row">
+                    Progress <strong>{draft.progress}%</strong>
+                  </span>
+                  <div className="goal-progress-track" role="progressbar" aria-label="Calculated goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={draft.progress}>
+                    <span style={{ width: `${draft.progress}%` }} />
+                  </div>
+                  <span className="goal-form-help">Progress updates automatically as learning steps are selected.</span>
+                </div>
+              )}
+
+              <fieldset className="goal-milestone-fields">
                   <legend>Learning steps <span className="goal-optional-label">Optional</span></legend>
                   {draft.milestones.map((milestone, index) => (
                     <div className="goal-milestone-editor" key={`milestone-${index}`}>
@@ -488,7 +521,6 @@ function LearningGoals() {
                     <button type="button" className="goal-add-milestone" onClick={addMilestone}>＋ Add a learning step</button>
                   )}
                 </fieldset>
-              )}
 
               {actionError && <p className="goal-alert goal-alert-error" role="alert">{actionError}</p>}
               <div className="goal-form-actions">

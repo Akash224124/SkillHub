@@ -101,36 +101,54 @@ const getAcceptedConnections = async (req, res) => {
   try {
     const requests = await SkillRequest.find({
       $or: [
-        {
-          sender: req.user._id,
-          status: "accepted",
-        },
-        {
-          receiver: req.user._id,
-          status: "accepted",
-        },
+        { sender: req.user._id, status: "accepted" },
+        { receiver: req.user._id, status: "accepted" },
       ],
     })
-      .populate("sender", "name email profileImage")
-      .populate("receiver", "name email profileImage")
+      .populate("sender", "name email profileImage skillsToTeach")
+      .populate("receiver", "name email profileImage skillsToTeach")
       .sort({ updatedAt: -1 });
 
+    const normalizeSkill = (value) =>
+      String(value || "").trim().toLowerCase();
+
     const connections = requests.map((request) => {
-      const isSender =
-        request.sender._id.toString() === req.user._id.toString();
+      const sender = request.sender;
+      const receiver = request.receiver;
+
+      const senderTeachesSkill = (sender.skillsToTeach || []).some(
+        (skill) =>
+          normalizeSkill(skill) === normalizeSkill(request.skill),
+      );
+
+      const receiverTeachesSkill = (receiver.skillsToTeach || []).some(
+        (skill) =>
+          normalizeSkill(skill) === normalizeSkill(request.skill),
+      );
+
+      // Prefer the participant who lists this skill as a teaching skill.
+      // Fall back to the receiver if neither profile matches.
+      const teacher = senderTeachesSkill
+        ? sender
+        : receiverTeachesSkill
+          ? receiver
+          : receiver;
+
+      const isSender = String(sender._id) === String(req.user._id);
+      const otherUser = isSender ? receiver : sender;
 
       return {
         requestId: request._id,
         skill: request.skill,
-        user: isSender ? request.receiver : request.sender,
+        teacherId: teacher._id,
+        user: otherUser,
       };
     });
 
-    res.status(200).json(connections);
+    return res.status(200).json(connections);
   } catch (error) {
-    console.error("Get accepted connections error:", error);
-
-    res.status(500).json({
+    console.error("Get accepted requests error:", error);
+    return res.status(500).json({
       message: "Failed to get accepted connections",
     });
   }

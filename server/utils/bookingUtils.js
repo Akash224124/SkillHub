@@ -1,6 +1,7 @@
 const SLOT_MS = 15 * 60 * 1000;
-const MIN_DURATION_MINUTES = 15;
+const MIN_DURATION_MINUTES = 30;
 const MAX_DURATION_MINUTES = 180;
+const MIN_BOOKING_LEAD_TIME_MS = 60 * 1000;
 
 function parseScheduleInput(body, now = new Date()) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -8,17 +9,20 @@ function parseScheduleInput(body, now = new Date()) {
   }
 
   const allowedFields = new Set([
+    "participantId",
     "teacher",
     "skill",
     "startAt",
     "durationMinutes",
     "message",
-  ]);
+    "requestId",
+]);
   const unsupported = Object.keys(body).find((key) => !allowedFields.has(key));
   if (unsupported) return { error: `Unsupported booking field: ${unsupported}.` };
 
-  if (typeof body.teacher !== "string" || !body.teacher.trim()) {
-    return { error: "A teacher is required." };
+  const participantId = body.participantId ?? body.teacher;
+  if (typeof participantId !== "string" || !participantId.trim()) {
+    return { error: "A session participant is required." };
   }
   if (typeof body.skill !== "string" || !body.skill.trim() || body.skill.trim().length > 100) {
     return { error: "Skill is required and must be 100 characters or fewer." };
@@ -46,15 +50,14 @@ function parseScheduleInput(body, now = new Date()) {
   ) {
     return { error: "Start time is invalid." };
   }
-  if (startAt.getTime() <= now.getTime()) {
-    return { error: "Start time must be in the future." };
+  if (startAt.getTime() < now.getTime() + MIN_BOOKING_LEAD_TIME_MS) {
+    return { error: "Start time must be at least one minute in the future." };
   }
   if (
     startAt.getUTCSeconds() !== 0 ||
-    startAt.getUTCMilliseconds() !== 0 ||
-    startAt.getUTCMinutes() % 15 !== 0
+    startAt.getUTCMilliseconds() !== 0
   ) {
-    return { error: "Start time must be on a 15-minute boundary." };
+    return { error: "Start time must be on a whole-minute boundary." };
   }
   if (
     !Number.isInteger(body.durationMinutes) ||
@@ -62,7 +65,7 @@ function parseScheduleInput(body, now = new Date()) {
     body.durationMinutes > MAX_DURATION_MINUTES ||
     body.durationMinutes % 15 !== 0
   ) {
-    return { error: "Duration must be 15 to 180 minutes in 15-minute increments." };
+    return { error: "Duration must be 30 to 180 minutes in 15-minute increments." };
   }
   if (body.message !== undefined && (
     typeof body.message !== "string" || body.message.length > 1000
@@ -73,7 +76,7 @@ function parseScheduleInput(body, now = new Date()) {
   const endAt = new Date(startAt.getTime() + body.durationMinutes * 60 * 1000);
   return {
     values: {
-      teacher: body.teacher.trim(),
+      participantId: participantId.trim(),
       skill: body.skill.trim(),
       startAt,
       endAt,
@@ -99,16 +102,20 @@ function getBookingSlots(startAt, endAt) {
 }
 
 function buildActiveRequestKey(requester, teacher, skill, startAt) {
+  const participants = [String(requester), String(teacher)].sort();
   return [
-    String(requester),
-    String(teacher),
+    ...participants,
     String(skill).trim().toLocaleLowerCase(),
     new Date(startAt).toISOString(),
   ].join(":");
 }
 
 function getStatusTransition(status, nextStatus, actorRole, now, endAt) {
-  if (status === "pending" && actorRole === "teacher" && ["confirmed", "declined"].includes(nextStatus)) {
+  if (
+    status === "pending" &&
+    ["teacher", "invitee"].includes(actorRole) &&
+    ["confirmed", "declined"].includes(nextStatus)
+  ) {
     return { valid: true };
   }
   if (["pending", "confirmed"].includes(status) && nextStatus === "cancelled") {

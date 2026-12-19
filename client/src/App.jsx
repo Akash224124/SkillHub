@@ -29,6 +29,8 @@ import EditProfile from "./pages/EditProfile";
 import LearningGoals from "./pages/LearningGoals";
 import UserProfile from "./pages/UserProfile";
 import Bookings from "./pages/Bookings";
+import Certificates from "./pages/Certificates";
+import VerifyCertificate from "./pages/VerifyCertificate";
 function AdminProtected({ children }) {
   const adminToken = localStorage.getItem("adminToken");
   const [access, setAccess] = useState("checking");
@@ -193,6 +195,18 @@ function App() {
           element={
             token ? <Bookings /> : <Navigate to="/login" replace />
           }
+        />
+
+        <Route
+          path="/certificates"
+          element={
+            token ? <Certificates /> : <Navigate to="/login" replace />
+          }
+        />
+
+        <Route
+          path="/verify/:certificateId"
+          element={<VerifyCertificate />}
         />
 
         {/* ADMIN LOGIN */}

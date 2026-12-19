@@ -13,6 +13,7 @@ const userRoutes = require("./routes/userRoutes");
 const ratingRoutes = require("./routes/ratingRoutes");
 const learningGoalRoutes = require("./routes/learningGoalRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const certificateRoutes = require("./routes/certificateRoutes");
 
 
 dotenv.config();
@@ -38,6 +39,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/ratings", ratingRoutes);
 app.use("/api/goals", learningGoalRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/certificates", certificateRoutes);
 
 // Test route
 app.get("/", (req, res) => {

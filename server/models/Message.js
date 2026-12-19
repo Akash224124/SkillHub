@@ -40,6 +40,10 @@ const messageSchema = new mongoose.Schema(
         min: 0,
       },
     },
+    certificate: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Certificate",
+    },
   },
   {
     timestamps: true,
@@ -47,9 +51,11 @@ const messageSchema = new mongoose.Schema(
 );
 
 messageSchema.pre("validate", function validateMessageContent() {
-  if (!this.message && !this.attachment?.url) {
+  if (!this.message && !this.attachment?.url && !this.certificate) {
     this.invalidate("message", "A message or attachment is required.");
   }
 });
+
+messageSchema.index({ certificate: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model("Message", messageSchema);

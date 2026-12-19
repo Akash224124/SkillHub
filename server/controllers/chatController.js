@@ -122,7 +122,12 @@ const getMessages = async (req, res) => {
         { sender: user1, receiver: user2 },
         { sender: user2, receiver: user1 },
       ],
-    }).sort({ createdAt: 1 });
+    })
+      .populate(
+        "certificate",
+        "certificateId learnerName instructorName skillName durationSeconds completionDate issuedAt",
+      )
+      .sort({ createdAt: 1 });
 
     res.status(200).json(messages);
   } catch (error) {

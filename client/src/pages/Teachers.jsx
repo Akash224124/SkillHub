@@ -373,7 +373,7 @@ function Teachers({ smartMatches = false }) {
           they teach. For exchange matches with both directions available,
           one-way skill coverage contributes up to 70 points; reciprocal
           matches score 70 points plus up to 30 for total skill coverage. If
-          your profile only lists one direction, that direction’s coverage is
+          your profile only lists one direction, that direction,s coverage is
           scored out of 100.
         </p>
 
@@ -494,14 +494,7 @@ function Teachers({ smartMatches = false }) {
                     <Link to={`/users/${match._id}`} className="match-secondary-button">
                       View profile
                     </Link>
-                    {match.matchedSkills.theyCanTeach.length > 0 && (
-                      <Link
-                        to={`/bookings?teacher=${encodeURIComponent(match._id)}&skill=${encodeURIComponent(match.matchedSkills.theyCanTeach[0])}`}
-                        className="match-secondary-button"
-                      >
-                        Book session
-                      </Link>
-                    )}
+                    
                     <button
                       type="button"
                       className="match-primary-button"
@@ -724,14 +717,7 @@ function Teachers({ smartMatches = false }) {
                   ? "Sending..."
                   : "Send Skill Request →"}
               </button>
-              {skill && (
-                <Link
-                  className="teacher-booking-link"
-                  to={`/bookings?teacher=${encodeURIComponent(teacher._id)}&skill=${encodeURIComponent(skill)}`}
-                >
-                  Book a session
-                </Link>
-              )}
+              
             </div>
           ))}
         </div>

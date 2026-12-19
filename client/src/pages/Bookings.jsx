@@ -11,9 +11,26 @@ const BOOKING_VIEWS = [
   { value: "all", label: "All" },
 ];
 
-function localDateTimeValue(date) {
+function localDateValue(date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
-  return local.toISOString().slice(0, 16);
+  return local.toISOString().slice(0, 10);
+}
+
+function minimumStartTime(date) {
+  const now = new Date();
+  const selectedDate = new Date(`${date}T00:00:00`);
+  if (
+    !date ||
+    selectedDate.getFullYear() !== now.getFullYear() ||
+    selectedDate.getMonth() !== now.getMonth() ||
+    selectedDate.getDate() !== now.getDate()
+  ) {
+    return undefined;
+  }
+  const earliestStart = new Date(
+    Math.ceil((now.getTime() + 60 * 1000) / 60_000) * 60_000,
+  );
+  return `${String(earliestStart.getHours()).padStart(2, "0")}:${String(earliestStart.getMinutes()).padStart(2, "0")}`;
 }
 
 function formatDateTime(value) {
@@ -28,15 +45,20 @@ function formatDateTime(value) {
 
 function BookingCard({ booking, currentUserId, busy, now, onStatusChange }) {
   const isRequester = String(booking.requester?._id) === String(currentUserId);
-  const otherParticipant = isRequester ? booking.teacher : booking.requester;
-  const mayComplete =
-    booking.status === "confirmed" && new Date(booking.endAt).getTime() <= now;
+  const otherParticipant = isRequester
+    ? booking.invitee || booking.teacher
+    : booking.requester;
+  const otherIsTeacher =
+    String(booking.teacher?._id || booking.teacher) ===
+    String(otherParticipant?._id || otherParticipant);
 
   return (
     <article className="booking-card">
       <div className="booking-card-heading">
         <div>
-          <p className="booking-card-eyebrow">{isRequester ? "TEACHER" : "LEARNER"}</p>
+          <p className="booking-card-eyebrow">
+            {otherIsTeacher ? "TEACHER" : "STUDENT"}
+          </p>
           <h3>{otherParticipant?.name || "SkillHub member"}</h3>
         </div>
         <span className={`booking-status booking-status-${booking.status}`}>
@@ -62,10 +84,19 @@ function BookingCard({ booking, currentUserId, busy, now, onStatusChange }) {
       <div className="booking-card-actions">
         {booking.status === "pending" && !isRequester && (
           <>
-            <button type="button" onClick={() => onStatusChange(booking, "confirmed")} disabled={busy}>
+            <button
+              type="button"
+              onClick={() => onStatusChange(booking, "confirmed")}
+              disabled={busy}
+            >
               {busy ? "Updating…" : "Accept"}
             </button>
-            <button type="button" className="booking-secondary-action" onClick={() => onStatusChange(booking, "declined")} disabled={busy}>
+            <button
+              type="button"
+              className="booking-secondary-action"
+              onClick={() => onStatusChange(booking, "declined")}
+              disabled={busy}
+            >
               Decline
             </button>
           </>
@@ -80,11 +111,6 @@ function BookingCard({ booking, currentUserId, busy, now, onStatusChange }) {
             Cancel session
           </button>
         )}
-        {mayComplete && (
-          <button type="button" className="booking-secondary-action" onClick={() => onStatusChange(booking, "completed")} disabled={busy}>
-            Mark completed
-          </button>
-        )}
       </div>
     </article>
   );
@@ -92,13 +118,18 @@ function BookingCard({ booking, currentUserId, busy, now, onStatusChange }) {
 
 function Bookings() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const teacherId = searchParams.get("teacher") || "";
+
+  const requestedParticipant =
+    searchParams.get("participant") || searchParams.get("teacher") || "";
   const requestedSkill = searchParams.get("skill") || "";
-  const [teacherResult, setTeacherResult] = useState(null);
-  const teacher = teacherResult?.id === teacherId ? teacherResult.user : null;
-  const teacherLoading = Boolean(teacherId) && teacherResult?.id !== teacherId;
-  const teacherError =
-    teacherResult?.id === teacherId ? teacherResult.error : "";
+  const requestedRequestId = searchParams.get("requestId") || "";
+  const [connections, setConnections] = useState([]);
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
+  const [connectionsError, setConnectionsError] = useState("");
+  const [participantId, setParticipantId] = useState(requestedParticipant);
+  const [selectedRequestId, setSelectedRequestId] =
+    useState(requestedRequestId);
+  const [selectedSkill, setSelectedSkill] = useState(requestedSkill);
   const [view, setView] = useState("upcoming");
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -107,8 +138,9 @@ function Bookings() {
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyBookingId, setBusyBookingId] = useState("");
-  const [startAt, setStartAt] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState(60);
+  const [sessionDate, setSessionDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState("60");
   const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
@@ -118,28 +150,80 @@ function Bookings() {
     [],
   );
   const currentUserId = currentUser._id || currentUser.id;
-  const minimumStart = useMemo(() => {
-    const nextAvailableSlot = new Date();
-    nextAvailableSlot.setSeconds(0, 0);
-    nextAvailableSlot.setMinutes(
-      Math.floor(nextAvailableSlot.getMinutes() / 15) * 15 + 15,
-    );
-    return localDateTimeValue(nextAvailableSlot);
+  const minimumDate = localDateValue(new Date());
+  const participantConnections = connections.filter(
+    (connection) =>
+      String(connection.user?._id || connection.user) === String(participantId),
+  );
+  const participantOptions = connections.reduce((options, connection) => {
+    const user = connection.user;
+    const id = user?._id || user;
+    if (id && !options.some((option) => String(option.id) === String(id))) {
+      options.push({ id, name: user?.name || "SkillHub member" });
+    }
+    return options;
   }, []);
-  const skillOptions = teacher?.skillsToTeach?.filter(
-    (skill) => typeof skill === "string" && skill.trim(),
-  ) || [];
-  const [selectedSkill, setSelectedSkill] = useState(requestedSkill);
+  const skillOptions = [...new Map(
+    participantConnections
+      .filter((connection) => typeof connection.skill === "string")
+      .map((connection) => [connection.skill.trim().toLocaleLowerCase(), connection.skill.trim()]),
+  ).values()];
+  const selectedConnection =
+    participantConnections.find(
+      (connection) =>
+        String(connection.requestId) === String(selectedRequestId) &&
+        connection.skill.trim().toLocaleLowerCase() ===
+          selectedSkill.trim().toLocaleLowerCase(),
+    ) ||
+    participantConnections.find(
+      (connection) =>
+        connection.skill.trim().toLocaleLowerCase() ===
+        selectedSkill.trim().toLocaleLowerCase(),
+    );
 
-  const fetchBookings = useCallback(async (signal) => {
-    const token = localStorage.getItem("token");
-    const response = await axios.get(`${API_URL}/api/bookings`, {
-      params: { view, page, limit: 12 },
-      headers: { Authorization: `Bearer ${token}` },
-      signal,
-    });
-    return response.data;
-  }, [page, view]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadConnections = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await axios.get(`${API_URL}/api/requests/connections`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const acceptedConnections = Array.isArray(response.data)
+          ? response.data.filter(
+              (connection) => connection.user && connection.requestId && connection.skill,
+            )
+          : [];
+        setConnections(acceptedConnections);
+        if (requestedParticipant) {
+          setParticipantId(requestedParticipant);
+        }
+      } catch (error) {
+        if (error.code === "ERR_CANCELED") return;
+        setConnectionsError(
+          error.response?.data?.message || "Could not load accepted connections.",
+        );
+      } finally {
+        if (!controller.signal.aborted) setConnectionsLoading(false);
+      }
+    };
+    loadConnections();
+    return () => controller.abort();
+  }, [requestedParticipant]);
+
+  const fetchBookings = useCallback(
+    async (signal) => {
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`${API_URL}/api/bookings`, {
+        params: { view, page, limit: 12 },
+        headers: { Authorization: `Bearer ${token}` },
+        signal,
+      });
+      return response.data;
+    },
+    [page, view],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -151,41 +235,15 @@ function Bookings() {
       .catch((error) => {
         if (error.code === "ERR_CANCELED") return;
         console.error("Bookings load failed:", error);
-        setLoadError(error.response?.data?.message || "Could not load your sessions.");
+        setLoadError(
+          error.response?.data?.message || "Could not load your sessions.",
+        );
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
   }, [fetchBookings]);
-
-  useEffect(() => {
-    if (!teacherId) {
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    const loadTeacher = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const response = await axios.get(`${API_URL}/api/users/${teacherId}/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: controller.signal,
-        });
-        setTeacherResult({ id: teacherId, user: response.data.user, error: "" });
-      } catch (error) {
-        if (error.code === "ERR_CANCELED") return;
-        console.error("Booking teacher profile load failed:", error);
-        setTeacherResult({
-          id: teacherId,
-          user: null,
-          error: error.response?.data?.message || "Could not load this teacher.",
-        });
-      }
-    };
-    loadTeacher();
-    return () => controller.abort();
-  }, [teacherId]);
 
   const refreshBookings = async () => {
     setLoading(true);
@@ -196,7 +254,9 @@ function Bookings() {
       setPages(data.pagination.pages);
     } catch (error) {
       console.error("Bookings load failed:", error);
-      setLoadError(error.response?.data?.message || "Could not load your sessions.");
+      setLoadError(
+        error.response?.data?.message || "Could not load your sessions.",
+      );
     } finally {
       setLoading(false);
     }
@@ -204,7 +264,34 @@ function Bookings() {
 
   const submitBooking = async (event) => {
     event.preventDefault();
-    if (!teacherId || !selectedSkill || !startAt || saving) return;
+    if (!selectedConnection || !selectedSkill || !sessionDate || !startTime || saving) {
+      return;
+    }
+    const startsAt = new Date(`${sessionDate}T${startTime}:00`);
+    const [year, month, day] = sessionDate.split("-").map(Number);
+    const [hour, minute] = startTime.split(":").map(Number);
+    if (
+      Number.isNaN(startsAt.getTime()) ||
+      startsAt.getFullYear() !== year ||
+      startsAt.getMonth() + 1 !== month ||
+      startsAt.getDate() !== day ||
+      startsAt.getHours() !== hour ||
+      startsAt.getMinutes() !== minute ||
+      startsAt.getTime() < Date.now() + 60 * 1000
+    ) {
+      setActionError("Choose a valid start time at least one minute in the future.");
+      return;
+    }
+    const requestedDuration = Number(durationMinutes);
+    if (
+      !Number.isInteger(requestedDuration) ||
+      requestedDuration < 30 ||
+      requestedDuration > 180 ||
+      requestedDuration % 15 !== 0
+    ) {
+      setActionError("Enter a duration from 30 to 180 minutes in 15-minute increments.");
+      return;
+    }
     setSaving(true);
     setActionError("");
     setSuccess("");
@@ -213,34 +300,51 @@ function Bookings() {
       const response = await axios.post(
         `${API_URL}/api/bookings`,
         {
-          teacher: teacherId,
+          participantId: String(selectedConnection.user?._id || selectedConnection.user),
           skill: selectedSkill,
-          startAt: new Date(startAt).toISOString(),
-          durationMinutes: Number(durationMinutes),
+          requestId: selectedConnection.requestId,
+          startAt: startsAt.toISOString(),
+          durationMinutes: requestedDuration,
           message: message.trim(),
         },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      setSuccess(response.data.warning
-        ? `${response.data.message} ${response.data.warning}`
-        : response.data.message);
-      setStartAt("");
+      setSuccess(
+        response.data.warning
+          ? `${response.data.message} ${response.data.warning}`
+          : response.data.message,
+      );
+      setSessionDate("");
+      setStartTime("");
       setMessage("");
+      setParticipantId("");
+      setSelectedRequestId("");
+      setSelectedSkill("");
       setSearchParams({}, { replace: true });
       setView("pending");
       setPage(1);
     } catch (error) {
       console.error("Booking request failed:", error);
-      setActionError(error.response?.data?.message || "Could not send the session request.");
+      setActionError(
+        error.response?.data?.message || "Could not send the session request.",
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const changeBookingStatus = async (booking, status) => {
+    const isRequester =
+      String(booking.requester?._id || booking.requester) ===
+      String(currentUserId);
+    const otherParticipant = isRequester
+      ? booking.invitee || booking.teacher
+      : booking.requester;
     if (
       status === "cancelled" &&
-      !window.confirm(`Cancel the ${booking.skill} session with ${booking.teacher?.name || booking.requester?.name || "this member"}?`)
+      !window.confirm(
+        `Cancel the ${booking.skill} session with ${otherParticipant?.name || "this member"}?`,
+      )
     ) {
       return;
     }
@@ -254,14 +358,17 @@ function Bookings() {
         { status },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      setSuccess(response.data.warning
-        ? `${response.data.message} ${response.data.warning}`
-        : response.data.message);
+      setSuccess(
+        response.data.warning
+          ? `${response.data.message} ${response.data.warning}`
+          : response.data.message,
+      );
       await refreshBookings();
     } catch (error) {
       console.error("Booking status update failed:", error);
       setActionError(
-        error.response?.data?.message || "Could not update this session. Refresh and try again.",
+        error.response?.data?.message ||
+          "Could not update this session. Refresh and try again.",
       );
     } finally {
       setBusyBookingId("");
@@ -283,120 +390,171 @@ function Bookings() {
         <div>
           <p className="booking-eyebrow">LEARN TOGETHER</p>
           <h1>Session bookings</h1>
-          <p>Request a time, confirm it together, and keep your learning sessions organized.</p>
+          <p>
+            Request a time, confirm it together, and keep your learning sessions
+            organized.
+          </p>
         </div>
-        <Link to="/smart-matches" className="booking-browse-link">Find a learning partner →</Link>
+        <Link to="/smart-matches" className="booking-browse-link">
+          Find a learning partner →
+        </Link>
       </header>
 
-      {success && <p className="booking-alert booking-alert-success" role="status">{success}</p>}
-      {actionError && <p className="booking-alert booking-alert-error" role="alert">{actionError}</p>}
-
-      {teacherId && (
-        <section className="booking-form-panel" aria-labelledby="booking-form-title">
-          <div className="booking-form-heading">
-            <div>
-              <p className="booking-eyebrow">SEND A SESSION REQUEST</p>
-              <h2 id="booking-form-title">
-                {teacherLoading ? "Loading teacher…" : `Request a session${teacher?.name ? ` with ${teacher.name}` : ""}`}
-              </h2>
-              <p>The teacher will need to confirm before the time is reserved.</p>
-            </div>
-            {teacher?.profileImage && (
-              <img
-                className="booking-teacher-image"
-                src={teacher.profileImage.startsWith("http")
-                  ? teacher.profileImage
-                  : `${API_URL}${teacher.profileImage}`}
-                alt=""
-              />
-            )}
-          </div>
-
-          {teacherError ? (
-            <div className="booking-inline-error" role="alert">{teacherError}</div>
-          ) : (
-            <form className="booking-request-form" onSubmit={submitBooking}>
-              <label>
-                Skill or topic
-                <select
-                  value={selectedSkill}
-                  onChange={(event) => setSelectedSkill(event.target.value)}
-                  required
-                  disabled={teacherLoading || skillOptions.length === 0}
-                >
-                  <option value="" disabled>Select a skill they teach</option>
-                  {skillOptions.map((skill, index) => (
-                    <option key={`${skill}-${index}`} value={skill.trim()}>{skill.trim()}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Date and local start time
-                <input
-                  type="datetime-local"
-                  value={startAt}
-                  onChange={(event) => setStartAt(event.target.value)}
-                  min={minimumStart}
-                  step="900"
-                  required
-                />
-                <small>Times are shown in your device’s local timezone.</small>
-              </label>
-              <label>
-                Duration
-                <select
-                  value={durationMinutes}
-                  onChange={(event) => setDurationMinutes(Number(event.target.value))}
-                >
-                  {[15, 30, 45, 60, 90, 120, 180].map((duration) => (
-                    <option key={duration} value={duration}>
-                      {duration < 60 ? `${duration} minutes` : `${duration / 60} hour${duration === 60 ? "" : "s"}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="booking-message-field">
-                Message or learning objective <span>Optional</span>
-                <textarea
-                  rows="3"
-                  maxLength="1000"
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  placeholder="What would you like to focus on?"
-                />
-              </label>
-              <p className="booking-time-note">
-                Pending requests don’t reserve time. A time is reserved only
-                after the teacher confirms; overlapping confirmed sessions
-                cannot be accepted.
-              </p>
-              {actionError && <p className="booking-inline-error" role="alert">{actionError}</p>}
-              <div className="booking-form-actions">
-                <button
-                  type="submit"
-                  className="booking-submit-button"
-                  disabled={saving || teacherLoading || !teacher || skillOptions.length === 0}
-                >
-                  {saving ? "Sending request…" : "Send session request"}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+      {success && (
+        <p className="booking-alert booking-alert-success" role="status">
+          {success}
+        </p>
+      )}
+      {actionError && (
+        <p className="booking-alert booking-alert-error" role="alert">
+          {actionError}
+        </p>
       )}
 
-      {!teacherId && (
-        <div className="booking-no-teacher">
-          <span aria-hidden="true">◇</span>
-          <p>To request a session, choose a teacher from your skill matches or teacher search.</p>
+      <section
+        className="booking-form-panel"
+        aria-labelledby="booking-form-title"
+      >
+        <div className="booking-form-heading">
           <div>
-            <Link to="/smart-matches" className="booking-submit-button">Smart Matches</Link>
-            <Link to="/skills" className="booking-outline-button">Find Teachers</Link>
+            <p className="booking-eyebrow">PLAN A SESSION</p>
+            <h2 id="booking-form-title">Schedule a session</h2>
+            <p>Choose an accepted connection and propose a time to meet.</p>
           </div>
         </div>
-      )}
 
-      <section className="booking-list-section" aria-labelledby="booking-list-title">
+        {connectionsLoading ? (
+          <div className="booking-list-state" role="status">
+            Loading accepted connections…
+          </div>
+        ) : connectionsError ? (
+          <p className="booking-inline-error" role="alert">{connectionsError}</p>
+        ) : connections.length === 0 ? (
+          <div className="booking-no-teacher">
+            <p>Accept a skill request before you can send a session request.</p>
+            <Link to="/requests" className="booking-outline-button">View requests</Link>
+          </div>
+        ) : (
+          <form className="booking-request-form" onSubmit={submitBooking}>
+            <label>
+              Teacher or student
+              <select
+                value={participantId}
+                onChange={(event) => {
+                  const nextId = event.target.value;
+                  const nextConnection = connections.find(
+                    (connection) =>
+                      String(connection.user?._id || connection.user) === String(nextId),
+                  );
+                  setParticipantId(nextId);
+                  setSelectedSkill(nextConnection?.skill || "");
+                  setSelectedRequestId(nextConnection?.requestId || "");
+                }}
+                required
+              >
+                <option value="" disabled>Select a participant</option>
+                {participantOptions.map((participant) => (
+                  <option key={participant.id} value={participant.id}>
+                    {participant.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Skill
+              <select
+                value={selectedSkill}
+                onChange={(event) => {
+                  const nextSkill = event.target.value;
+                  const nextConnection = participantConnections.find(
+                    (connection) => connection.skill.trim() === nextSkill,
+                  );
+                  setSelectedSkill(nextSkill);
+                  setSelectedRequestId(nextConnection?.requestId || "");
+                }}
+                required
+                disabled={!participantId || skillOptions.length === 0}
+              >
+                <option value="" disabled>Select an accepted skill</option>
+                {skillOptions.map((skill) => (
+                  <option key={skill} value={skill}>{skill}</option>
+                ))}
+              </select>
+              {selectedConnection && (
+                <small>
+                  {String(selectedConnection.teacherId) === String(participantId)
+                    ? "This participant teaches this skill."
+                    : "This participant is learning this skill."}
+                </small>
+              )}
+            </label>
+            <label>
+              Date
+              <input
+                type="date"
+                value={sessionDate}
+                onChange={(event) => setSessionDate(event.target.value)}
+                min={minimumDate}
+                required
+              />
+            </label>
+            <label>
+              Start time
+              <input
+                type="time"
+                value={startTime}
+                onChange={(event) => setStartTime(event.target.value)}
+                min={sessionDate === minimumDate ? minimumStartTime(sessionDate) : undefined}
+                step="60"
+                required
+              />
+              <small>Shown in your device’s local timezone. Choose a time at least one minute ahead.</small>
+            </label>
+            <label>
+              Duration (minutes)
+              <input
+                type="number"
+                min="30"
+                max="180"
+                step="15"
+                value={durationMinutes}
+                onChange={(event) => setDurationMinutes(event.target.value)}
+                required
+              />
+              <small>Enter 30 to 180 minutes in 15-minute increments.</small>
+            </label>
+            <label className="booking-message-field">
+              Message or learning objective <span>Optional</span>
+              <textarea
+                rows="3"
+                maxLength="1000"
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder="What would you like to focus on?"
+              />
+            </label>
+            <p className="booking-time-note">
+              The other participant must confirm the request before the time is reserved.
+              Overlapping confirmed sessions cannot be accepted.
+            </p>
+            {actionError && <p className="booking-inline-error" role="alert">{actionError}</p>}
+            <div className="booking-form-actions">
+              <button
+                type="submit"
+                className="booking-submit-button"
+                disabled={saving || !selectedConnection || !selectedSkill}
+              >
+                {saving ? "Sending request…" : "Send session request"}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      <section
+        className="booking-list-section"
+        aria-labelledby="booking-list-title"
+      >
         <div className="booking-list-heading">
           <div>
             <p className="booking-eyebrow">YOUR SCHEDULE</p>
@@ -418,16 +576,32 @@ function Bookings() {
         </div>
 
         {loading ? (
-          <div className="booking-list-state" role="status">Loading your sessions…</div>
+          <div className="booking-list-state" role="status">
+            Loading your sessions…
+          </div>
         ) : loadError ? (
           <div className="booking-list-state" role="alert">
             <p>{loadError}</p>
-            <button type="button" className="booking-outline-button" onClick={refreshBookings}>Try again</button>
+            <button
+              type="button"
+              className="booking-outline-button"
+              onClick={refreshBookings}
+            >
+              Try again
+            </button>
           </div>
         ) : bookings.length === 0 ? (
           <div className="booking-list-state">
-            <h3>No {BOOKING_VIEWS.find((item) => item.value === view)?.label.toLowerCase()} sessions</h3>
-            <p>Session requests and confirmed learning times will appear here.</p>
+            <h3>
+              No{" "}
+              {BOOKING_VIEWS.find(
+                (item) => item.value === view,
+              )?.label.toLowerCase()}{" "}
+              sessions
+            </h3>
+            <p>
+              Session requests and confirmed learning times will appear here.
+            </p>
           </div>
         ) : (
           <div className="booking-card-grid">
@@ -446,11 +620,27 @@ function Bookings() {
 
         {!loading && pages > 1 && (
           <nav className="booking-pagination" aria-label="Booking pages">
-            <button type="button" onClick={() => { setLoading(true); setPage((current) => Math.max(1, current - 1)); }} disabled={page === 1}>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setPage((current) => Math.max(1, current - 1));
+              }}
+              disabled={page === 1}
+            >
               Previous
             </button>
-            <span>Page {page} of {pages}</span>
-            <button type="button" onClick={() => { setLoading(true); setPage((current) => Math.min(pages, current + 1)); }} disabled={page === pages}>
+            <span>
+              Page {page} of {pages}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setPage((current) => Math.min(pages, current + 1));
+              }}
+              disabled={page === pages}
+            >
               Next
             </button>
           </nav>

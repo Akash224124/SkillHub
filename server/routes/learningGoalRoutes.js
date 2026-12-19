@@ -105,6 +105,11 @@ function validateGoalInput(body, currentProgress = 0) {
       });
     }
     values.milestones = milestones;
+
+    if (milestones.length > 0) {
+      const completedCount = milestones.filter((milestone) => milestone.completed).length;
+      values.progress = Math.round((completedCount / milestones.length) * 100);
+    }
   }
 
   return { values };

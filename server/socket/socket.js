@@ -53,7 +53,7 @@ const setupSocket = (server) => {
     // INCOMING VIDEO CALL
     socket.on(
       "videoCallNotification",
-      async ({ receiverId, callerId, callerName, roomId }) => {
+      async ({ receiverId, callerId, callerName, roomId, bookingId }) => {
         try {
           console.log(
             `Video call from ${callerName} (${callerId}) to ${receiverId}`
@@ -63,6 +63,7 @@ const setupSocket = (server) => {
             callerId,
             callerName,
             roomId,
+            bookingId,
           });
 
           await Notification.create({
